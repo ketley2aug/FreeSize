@@ -8,15 +8,15 @@ import android.widget.LinearLayout;
 final class InputMenu extends Overlay {
     private static final String[] PROFILE = {"Standard Mouse", "Smart Mouse", "Touch Mode"};
     private static final String[] PROFILE_DESC = {
-            "Passes your mouse and remote through exactly as they are.",
-            "Click, drag to select, hold still for right-click, hold then move to scroll. Best for Chrome and web apps.",
-            "Clicks become taps, drags become swipes. Best for phone-style and media apps."};
+            "Native mouse and remote events.",
+            "Drag to select. Hold for right-click; move after holding to scroll.",
+            "Clicks tap and drags swipe. Best for phone-style apps."};
     private static final String[] DPAD = {"Standard D-pad", "D-pad Mouse Scrolling", "D-pad Touch Scrolling", "Vertical Scrolling Only"};
     private static final String[] DPAD_DESC = {
-            "Arrows move focus and seek as the app intends.",
+            "Arrows move focus and seek.",
             "Arrows scroll like a mouse wheel.",
             "Arrows swipe the screen.",
-            "Up/Down scroll. Left/Right stay native."};
+            "Up/down scroll; left/right stay native."};
 
     private final HostActivity host;
     private final View[] profile = new View[3], dpad = new View[4], method = new View[2];
@@ -36,7 +36,7 @@ final class InputMenu extends Overlay {
         content.addView(Ui.section(c, "Mouse Mode"));
         for (int i = 0; i < 3; i++) {
             final int idx = i;
-            profile[i] = Ui.option(c, PROFILE[i] + (i == InputConfig.TOUCH ? "  (default)" : ""), PROFILE_DESC[i]);
+            profile[i] = Ui.choiceCard(c,PROFILE[i],(i==InputConfig.TOUCH?"Default · ":"")+PROFILE_DESC[i],false);
             profile[i].setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) { host.config().profile = idx; changed(); }
             });
@@ -45,66 +45,71 @@ final class InputMenu extends Overlay {
 
         content.addView(Ui.section(c, "D-pad"));
         for (int r = 0; r < 2; r++) {
-            LinearLayout line = new LinearLayout(c);
+            LinearLayout line = Ui.equalRow(c);
             for (int k = 0; k < 2; k++) {
                 final int idx = r * 2 + k;
-                dpad[idx] = Ui.option(c, DPAD[idx] + (idx == InputConfig.DPAD_MOUSE ? "  (default)" : ""), DPAD_DESC[idx]);
+                dpad[idx] = Ui.choiceCard(c,DPAD[idx],(idx==InputConfig.DPAD_MOUSE?"Default · ":"")+DPAD_DESC[idx],true);
                 dpad[idx].setOnClickListener(new View.OnClickListener() {
                     @Override public void onClick(View v) { host.config().dpad = idx; changed(); }
                 });
-                line.addView(dpad[idx], Ui.weight(c, 1f, 3));
+                line.addView(dpad[idx],Ui.cell(c,k,2,-2));
             }
             LinearLayout.LayoutParams lp = Ui.fill();
-            lp.bottomMargin = Ui.dp(c, 6);
+            lp.bottomMargin = Ui.dp(c, Ui.GAP);
             content.addView(line, lp);
         }
         LinearLayout mb = new LinearLayout(c);
         mb.setOrientation(LinearLayout.VERTICAL);
-        mb.addView(Ui.section(c, "Vertical-only method"));
-        LinearLayout mrow = new LinearLayout(c);
-        method[0] = Ui.option(c, "Mouse wheel", "Scroll with wheel events.");
-        method[1] = Ui.option(c, "Touch swipe", "Scroll with touchscreen swipes.");
+        mb.addView(Ui.section(c, "Vertical scrolling method"));
+        LinearLayout mrow = Ui.equalRow(c);
+        method[0] = Ui.choiceCard(c,"Mouse wheel","Scroll with wheel events.",true);
+        method[1] = Ui.choiceCard(c,"Touch swipe","Scroll with touchscreen swipes.",true);
         for (int i = 0; i < 2; i++) {
             final boolean touch = i == 1;
             method[i].setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) { host.config().verticalTouch = touch; changed(); }
             });
-            mrow.addView(method[i], Ui.weight(c, 1f, 3));
+            mrow.addView(method[i],Ui.cell(c,i,2,-2));
         }
-        mb.addView(mrow, Ui.fill());
+        mb.addView(mrow, Ui.fillGap(c));
         methodBox = mb;
         content.addView(mb, Ui.fill());
 
-        content.addView(Ui.section(c, "Scrolling"));
+        LinearLayout scrolling=new LinearLayout(c);scrolling.setOrientation(LinearLayout.VERTICAL);scrolling.setVisibility(View.GONE);
+        View scrollingButton=Ui.button(c,"Scrolling settings  ▾",0,false);
+        scrollingButton.setOnClickListener(v->{boolean open=scrolling.getVisibility()!=View.VISIBLE;scrolling.setVisibility(open?View.VISIBLE:View.GONE);Ui.setLabel(scrollingButton,open?"Scrolling settings  ▴":"Scrolling settings  ▾");});
+        content.addView(scrollingButton,Ui.fillGap(c));content.addView(scrolling,Ui.fill());
         sens = new Ui.SliderRow(c, "Scroll sensitivity", 25, 300).unit("%");
         sens.listen(new Ui.Slider.Listener() {
             @Override public void onChange(int v, boolean user) { host.config().sensPct = v; host.inputChanged(); }
             @Override public void onStop(int v) { }
         });
-        content.addView(sens, Ui.fill());
-        hold = new Ui.SliderRow(c, "Hold duration", 250, 1000).unit(" ms");
+        scrolling.addView(sens, Ui.fill());
+        hold = new Ui.SliderRow(c, "Mouse hold duration", 250, 1000).unit(" ms");
         hold.listen(new Ui.Slider.Listener() {
             @Override public void onChange(int v, boolean user) { host.config().holdMs = v; host.inputChanged(); }
             @Override public void onStop(int v) { }
         });
         holdRow = hold;
-        content.addView(hold, Ui.fill());
-        wheel = new Ui.Toggle(c, "Mouse wheel scrolls by touch", "Touch Mode only.");
+        scrolling.addView(hold, Ui.fill());
+        wheel = new Ui.Toggle(c, "Convert mouse wheel to touch swipes", "Touch Mode only.");
         wheel.setListener(new Ui.Toggle.OnChange() {
             @Override public void onChange(boolean on) { host.config().wheelToTouch = on; changed(); }
         });
-        LinearLayout.LayoutParams wl = Ui.fill();
-        wl.topMargin = Ui.dp(c, 4);
+        LinearLayout.LayoutParams wl=Ui.fillGap(c);
         content.addView(wheel, wl);
 
-        content.addView(Ui.section(c, "Troubleshooting Logs"));
+        LinearLayout troubleshooting=new LinearLayout(c);troubleshooting.setOrientation(LinearLayout.VERTICAL);troubleshooting.setVisibility(View.GONE);
+        View troubleshootingButton=Ui.button(c,"Troubleshooting & reset  ▾",0,false);
+        troubleshootingButton.setOnClickListener(v->{boolean open=troubleshooting.getVisibility()!=View.VISIBLE;troubleshooting.setVisibility(open?View.VISIBLE:View.GONE);Ui.setLabel(troubleshootingButton,open?"Troubleshooting & reset  ▴":"Troubleshooting & reset  ▾");});
+        content.addView(troubleshootingButton,Ui.fillGap(c));content.addView(troubleshooting,Ui.fill());
         log = new Ui.Toggle(c, "Record input log", "Off by default. No typed text is recorded.");
         log.setListener(new Ui.Toggle.OnChange() {
             @Override public void onChange(boolean on) {
                 if (on != host.logging()) host.toggleLog();
             }
         });
-        content.addView(log, Ui.fillGap(c));
+        troubleshooting.addView(log, Ui.fillGap(c));
         LinearLayout acts = new LinearLayout(c);
         View capture = Ui.button(c, "Capture focus state", 0, false);
         capture.setOnClickListener(new View.OnClickListener() {
@@ -114,9 +119,9 @@ final class InputMenu extends Overlay {
         reset.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { host.resetInput(); changed(); }
         });
-        acts.addView(capture, Ui.weight(c, 1f, 3));
-        acts.addView(reset, Ui.weight(c, 1f, 3));
-        content.addView(acts, Ui.fill());
+        acts.addView(capture,Ui.cell(c,0,2,-2));
+        acts.addView(reset,Ui.cell(c,1,2,-2));
+        troubleshooting.addView(acts, Ui.fill());
     }
 
     @Override protected void onShow() { refresh(); }

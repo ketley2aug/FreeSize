@@ -15,7 +15,7 @@ import android.widget.TextView;
 final class PositionPanel extends Overlay {
     private final HostActivity host;
     private final Pad pad;
-    private final LinearLayout actions;
+    private final LinearLayout actions, positionControls;
     private final TextView name, note;
     private final Ui.SliderRow sx, sy;
 
@@ -23,7 +23,7 @@ final class PositionPanel extends Overlay {
         super(host, 500);
         this.host = host;
         Context c = host;
-        subHeader("Window Position", "Position the selected app. Drag windows in Edit layout.", new View.OnClickListener() {
+        subHeader("Window Position", "Position the selected app. Use Reposition / Swap to move windows.", new View.OnClickListener() {
             @Override public void onClick(View v) { host.backToPanel(); }
         });
 
@@ -45,7 +45,8 @@ final class PositionPanel extends Overlay {
         });
         side.addView(reset, Ui.fill());
         top.addView(side, new LinearLayout.LayoutParams(0, -2, 1f));
-        content.addView(top, Ui.fill());
+        positionControls=new LinearLayout(c);positionControls.setOrientation(LinearLayout.VERTICAL);
+        content.addView(positionControls,Ui.fill());positionControls.addView(top, Ui.fill());
 
         sx = new Ui.SliderRow(c, "Horizontal", 0, 100).unit("%");
         sx.listen(new Ui.Slider.Listener() {
@@ -59,17 +60,19 @@ final class PositionPanel extends Overlay {
         });
         LinearLayout.LayoutParams lp = Ui.fill();
         lp.topMargin = Ui.dp(c, 8);
-        content.addView(sx, lp);
-        content.addView(sy, Ui.fill());
+        positionControls.addView(sx, lp);
+        positionControls.addView(sy, Ui.fill());
         actions=new LinearLayout(c);
         content.addView(actions,Ui.fillGap(c));
     }
 
     @Override protected void onShow() {
+        positionControls.setVisibility(host.singleWindow()?View.VISIBLE:View.GONE);
         actions.removeAllViews();
-        View edit=Ui.button(ctx,host.editingLayout()?"Finish editing":"Edit layout",R.drawable.ic_position,false);
+        View edit=Ui.button(ctx,host.editingLayout()?"Finish editing":"Reposition / Swap",R.drawable.ic_position,false);
         edit.setOnClickListener(v->host.toggleEdit());
         actions.addView(edit,Ui.weight(ctx,1,3));
+        if(!host.singleWindow()){View swap=Ui.button(ctx,"Select swap target",0,false);swap.setOnClickListener(v->host.chooseSwapTarget());actions.addView(swap,Ui.weight(ctx,1,3));}
         View maximize=Ui.button(ctx,host.isMaximized()?"Restore size":"Maximize",R.drawable.ic_scale,false);
         maximize.setOnClickListener(v->host.toggleMaximize());
         actions.addView(maximize,Ui.weight(ctx,1,3));

@@ -23,8 +23,7 @@ import android.widget.TextView;
 
 /**
  * FreeSize design system. EVERY screen takes its sizes, colours and components from here so that
- * controls of the same kind look identical everywhere. Dark smoked frosted glass, hairline white
- * borders, capsule buttons, pill switches and thin sliders. Plain Android views; no blur, no shaders.
+ * controls of the same kind look identical everywhere. Dark smoked glass, restrained outlines, rounded controls, pill switches and thin sliders. Plain Android views; no blur, no shaders.
  */
 final class Ui {
     // ---- palette ----
@@ -33,9 +32,9 @@ final class Ui {
     static final int TEXT2 = 0xFFAEB5C2;
     static int ACCENT = 0xFF8DB8F2;            // muted blue by default; user-selectable (Appearance)
     static final int DANGER = 0xFFFF8F86;      // subtle red
-    static final int GLASS_TOP_RGB = 0x2B2E34, GLASS_BOTTOM_RGB = 0x181A1F;
-    static int GLASS_TOP = 0xF72B2E34;         // alpha follows Appearance.opacity (default 97%)
-    static int GLASS_BOTTOM = 0xF7181A1F;
+    static final int GLASS_TOP_RGB = 0x242930, GLASS_BOTTOM_RGB = 0x1B1F26;
+    static int GLASS_TOP = 0xF7242930;         // alpha follows Appearance.opacity (default 97%)
+    static int GLASS_BOTTOM = 0xF71B1F26;
 
     /** Re-reads accent and panel opacity from Appearance. Views built afterwards use the new values. */
     static void refreshPalette() {
@@ -49,21 +48,21 @@ final class Ui {
         r += Math.round((255 - r) * f); g += Math.round((255 - g) * f); b += Math.round((255 - b) * f);
         return 0xFF000000 | (r << 16) | (g << 8) | b;
     }
-    static final int BORDER = 0x33FFFFFF;      // translucent white hairline
-    static final int FILL = 0x1AFFFFFF;        // idle control fill
+    static final int BORDER = 0x24FFFFFF;      // translucent white hairline
+    static final int FILL = 0x12FFFFFF;        // idle control fill
     static final int FILL_HOVER = 0x2BFFFFFF;
     static final int FILL_PRESS = 0x45FFFFFF;
     static final int TRACK = 0x33FFFFFF;
 
     // ---- type scale (sp) ----
-    static final float T_TITLE = 20, T_HEAD = 15, T_BODY = 14, T_SMALL = 12, T_LABEL = 11;
+    static final float T_TITLE=DesignTokens.TITLE_SP, T_HEAD=DesignTokens.PANEL_TITLE_SP, T_BODY=DesignTokens.BODY_SP, T_SMALL=DesignTokens.SECONDARY_SP, T_LABEL=DesignTokens.SECTION_SP;
 
     // ---- sizes (dp) ----
-    static final float R_PANEL = 22, R_CARD = 14, R_CONTROL = 12, R_TILE = 12;
-    static final float H_BUTTON = 36, H_ROW = 44, H_TILE = 54;
-    static final float ICON = 18, ICON_APP = 40;
-    static final float PAD_PANEL = 14, PAD_CARD = 10, GAP = 6, GAP_SECTION = 10;
-    static final float SLIDER_TRACK = 3.5f, SLIDER_THUMB = 14, SLIDER_TARGET = 48;
+    static final float R_PANEL=DesignTokens.PANEL_RADIUS,R_CARD=DesignTokens.CARD_RADIUS,R_CONTROL=DesignTokens.CONTROL_RADIUS,R_TILE=DesignTokens.TILE_RADIUS;
+    static final float H_BUTTON=DesignTokens.BUTTON_HEIGHT,H_ROW=DesignTokens.ROW_HEIGHT,H_TILE=DesignTokens.RATIO_TILE_HEIGHT;
+    static final float ICON=DesignTokens.ICON,ICON_APP=DesignTokens.APP_ICON;
+    static final float PAD_PANEL=DesignTokens.PANEL_PAD,PAD_CARD=DesignTokens.CARD_PAD,GAP=DesignTokens.GAP,GAP_SECTION=DesignTokens.SECTION_GAP;
+    static final float SLIDER_TRACK=DesignTokens.SLIDER_TRACK,SLIDER_THUMB=DesignTokens.SLIDER_THUMB,SLIDER_TARGET=DesignTokens.SLIDER_TARGET;
     static final float SWITCH_W = 36, SWITCH_H = 20;
     static final int ANIM_IN = 170, ANIM_OUT = 120;
 
@@ -90,7 +89,7 @@ final class Ui {
     }
 
     /** Inner section card used inside panels and settings pages. */
-    static Drawable card(Context c) { return shape(c, R_CARD, 0x14FFFFFF, 0x1FFFFFFF, 1); }
+    static Drawable card(Context c) { return shape(c, R_CARD, 0x09FFFFFF, 0, 0); }
 
     /**
      * Interactive surface: idle / hover / pressed / D-pad focus / selected, all sharing one look.
@@ -106,7 +105,7 @@ final class Ui {
         s.addState(new int[]{android.R.attr.state_selected, android.R.attr.state_hovered}, shape(c, rDp, accFill | 0x10000000, acc, 1.5f));
         s.addState(new int[]{android.R.attr.state_hovered}, shape(c, rDp, danger ? accFill : FILL_HOVER, danger ? acc : 0x55FFFFFF, 1));
         s.addState(new int[]{android.R.attr.state_selected}, shape(c, rDp, accFill, acc, 1.5f));
-        s.addState(new int[]{}, shape(c, rDp, idleFill, idleFill == 0 ? 0 : 0x1AFFFFFF, 1));
+        s.addState(new int[]{}, shape(c, rDp, idleFill, 0, 0));
         s.setEnterFadeDuration(60);
         s.setExitFadeDuration(120);
         return s;
@@ -117,7 +116,7 @@ final class Ui {
         TextView t = new TextView(c);
         t.setTextSize(sp);
         t.setTextColor(color);
-        if (medium) t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        t.setTypeface(Typeface.create(medium?"sans-serif-medium":"sans-serif", Typeface.NORMAL));
         t.setIncludeFontPadding(false);
         return t;
     }
@@ -145,9 +144,9 @@ final class Ui {
     /** Small caps section label. */
     static TextView section(Context c, String s) {
         TextView t = text(c, T_LABEL, TEXT2, true);
-        t.setText(s.toUpperCase());
-        t.setLetterSpacing(0.09f);
-        t.setPadding(dp(c, 4), dp(c, GAP_SECTION), 0, dp(c, 4));
+        t.setText(s);
+        t.setLetterSpacing(0.025f);
+        t.setPadding(0, dp(c, GAP_SECTION), 0, dp(c, GAP));
         return t;
     }
 
@@ -160,14 +159,32 @@ final class Ui {
     }
 
     // ---- buttons ----
-    /** Compact capsule button: optional icon + label. */
+    /** Fixed-height controls reserve two lines; increase the entire role together for accessibility font scaling. */
+    static int roleHeight(Context c,float base,float sp) {
+        float textPx=android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP,sp,c.getResources().getDisplayMetrics());
+        return Math.max(dp(c,base),Math.round(textPx*2.35f)+dp(c,8));
+    }
+    private static LinearLayout fixedControl(Context c,float base,float sp) {
+        return new LinearLayout(c){
+            @Override protected void onMeasure(int w,int h){
+                int wanted=roleHeight(c,base,sp);
+                int height=resolveSize(wanted,h);
+                super.onMeasure(w,MeasureSpec.makeMeasureSpec(height,MeasureSpec.EXACTLY));
+            }
+        };
+    }
+    static void wrapLabel(TextView t,int lines) {
+        t.setMaxLines(lines);t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        t.setGravity(Gravity.CENTER);
+    }
+    /** Rounded action button: optional icon + label. */
     static View button(Context c, String label, int iconRes, boolean danger) {
-        LinearLayout b = new LinearLayout(c);
+        LinearLayout b = fixedControl(c,H_BUTTON,T_BODY);
         b.setOrientation(LinearLayout.HORIZONTAL);
         b.setGravity(Gravity.CENTER);
         b.setMinimumHeight(dp(c, H_BUTTON));
-        b.setPadding(dp(c, 12), dp(c, 4), dp(c, 12), dp(c, 4));
-        b.setBackground(control(c, H_BUTTON / 2, danger, FILL));
+        b.setPadding(dp(c, 10), dp(c, 4), dp(c, 10), dp(c, 4));
+        b.setBackground(control(c, R_CONTROL, danger, FILL));
         b.setFocusable(true);
         b.setClickable(true);
         int color = danger ? DANGER : TEXT;
@@ -178,10 +195,8 @@ final class Ui {
         }
         TextView t = text(c, T_BODY, color, true);
         t.setText(label);
-        t.setSingleLine();
-        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        t.setGravity(Gravity.CENTER);
-        b.addView(t);
+        wrapLabel(t,2);
+        b.addView(t,new LinearLayout.LayoutParams(-2,-2));
         b.setTag(t);
         return b;
     }
@@ -198,10 +213,10 @@ final class Ui {
     static View iconButton(Context c, int iconRes, boolean danger) {
         LinearLayout b = new LinearLayout(c);
         b.setGravity(Gravity.CENTER);
-        b.setBackground(control(c, H_BUTTON / 2, danger, FILL));
+        b.setBackground(control(c, R_CONTROL, danger, FILL));
         b.setFocusable(true);
         b.setClickable(true);
-        b.addView(icon(c, iconRes, TEXT, 20));
+        b.addView(icon(c, iconRes, danger?DANGER:TEXT, ICON));
         b.setLayoutParams(new LinearLayout.LayoutParams(dp(c, H_BUTTON), dp(c, H_BUTTON)));
         return b;
     }
@@ -213,7 +228,7 @@ final class Ui {
         LinearLayout row = new LinearLayout(c);
         row.setOrientation(LinearLayout.VERTICAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(c, 12), dp(c, 7), dp(c, 12), dp(c, 7));
+        row.setPadding(dp(c, 12), dp(c, 8), dp(c, 12), dp(c, 8));
         row.setMinimumHeight(dp(c, H_ROW));
         row.setBackground(control(c, R_CONTROL, false, FILL));
         row.setFocusable(true);
@@ -227,6 +242,25 @@ final class Ui {
             row.addView(d);
         }
         return row;
+    }
+
+    /** Compact choice card with stable group height and reserved title/description areas. */
+    static LinearLayout choiceCard(Context c,String title,String description,boolean grid){
+        float spPx=android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP,T_BODY,c.getResources().getDisplayMetrics());
+        int h=Math.max(dp(c,grid?76:64),Math.round(spPx*(grid?4.2f:3.2f))+dp(c,12));
+        LinearLayout row=new LinearLayout(c){
+            @Override protected void onMeasure(int w,int hs){
+                super.onMeasure(w,MeasureSpec.makeMeasureSpec(resolveSize(h,hs),MeasureSpec.EXACTLY));
+            }
+        };
+        row.setOrientation(LinearLayout.VERTICAL);row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(c,12),dp(c,6),dp(c,12),dp(c,6));
+        row.setBackground(control(c,R_CONTROL,false,FILL));row.setFocusable(true);row.setClickable(true);
+        TextView label=text(c,T_BODY,TEXT,true);label.setText(title);label.setMaxLines(grid?2:1);
+        label.setEllipsize(android.text.TextUtils.TruncateAt.END);row.addView(label);
+        TextView desc=note(c,description);desc.setMaxLines(2);desc.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        desc.setPadding(0,dp(c,2),0,0);row.addView(desc);
+        row.setContentDescription(title+". "+description);return row;
     }
 
     static void gap(LinearLayout parent, float dpValue) {
@@ -246,10 +280,46 @@ final class Ui {
     }
 
     static LinearLayout.LayoutParams weight(Context c, float w, float marginDp) {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, w);
-        lp.setMargins(dp(c, marginDp), 0, dp(c, marginDp), 0);
+        // Old callers pass 2 or 3; use one shared gutter. Zero weight is a wrap-content action.
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(w==0?-2:0, ViewGroup.LayoutParams.WRAP_CONTENT, w);
+        lp.setMargins(dp(c,GAP/2),0,dp(c,GAP/2),0);
         return lp;
     }
+
+    /** Exact shared column widths, including empty placeholders; no side inset on the first/last cell. */
+    static LinearLayout.LayoutParams cell(Context c,int column,int columns,int height) {
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,height,1f);
+        lp.leftMargin=column==0?0:dp(c,GAP);
+        return lp;
+    }
+    /** Within a row all descriptive option cards measure to the tallest natural sibling. */
+    static LinearLayout equalRow(Context c) {
+        return new LinearLayout(c){
+            @Override protected void onMeasure(int w,int h){
+                super.onMeasure(w,h);
+                int max=0;
+                for(int i=0;i<getChildCount();i++){View child=getChildAt(i);if(child.getVisibility()!=GONE)max=Math.max(max,child.getMeasuredHeight());}
+                for(int i=0;i<getChildCount();i++){View child=getChildAt(i);if(child.getVisibility()!=GONE)child.measure(MeasureSpec.makeMeasureSpec(child.getMeasuredWidth(),MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(max,MeasureSpec.EXACTLY));}
+            }
+        };
+    }
+    /** Settings list action: left-aligned label, optional value and one shared trailing action icon. */
+    static View settingAction(Context c,String title,String value,int iconRes,boolean danger){
+        LinearLayout row=fixedControl(c,56,T_BODY);
+        row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(c,12),dp(c,6),dp(c,12),dp(c,6));
+        row.setMinimumHeight(dp(c,56));row.setFocusable(true);row.setClickable(true);
+        row.setBackground(control(c,R_CONTROL,danger,0));
+        LinearLayout labels=new LinearLayout(c);labels.setOrientation(LinearLayout.VERTICAL);
+        labels.addView(textLabel(c,title,danger?DANGER:TEXT));
+        if(value!=null&&!value.isEmpty())labels.addView(note(c,value));
+        row.addView(labels,new LinearLayout.LayoutParams(0,-2,1f));
+        if(iconRes!=0){ImageView i=icon(c,iconRes,danger?DANGER:TEXT2,ICON);((LinearLayout.LayoutParams)i.getLayoutParams()).leftMargin=dp(c,GAP);row.addView(i);}
+        row.setContentDescription(title+(value==null||value.isEmpty()?"":", "+value));
+        return row;
+    }
+    private static TextView textLabel(Context c,String s,int color){TextView t=text(c,T_BODY,color,true);t.setText(s);return t;}
+    static View rule(Context c){View v=new View(c);v.setBackgroundColor(BORDER);v.setLayoutParams(new LinearLayout.LayoutParams(-1,Math.max(1,dp(c,1))));return v;}
+
 
     // ---- pill switch ----
     static final class Switch extends View {
@@ -339,6 +409,7 @@ final class Ui {
 
         private final int min, max;
         private int value, step;
+        private boolean scaleStops;
         private Listener listener;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF r = new RectF();
@@ -357,6 +428,7 @@ final class Ui {
         }
 
         void setListener(Listener l) { listener = l; }
+        void useScaleStops(){scaleStops=true;invalidate();}
         void setStep(int s) { step = Math.max(1, s); }
         int getValue() { return value; }
 
@@ -390,6 +462,13 @@ final class Ui {
             paint.setColor(isPressed() || isHovered() ? lighten(ACCENT, 0.3f) : ACCENT);
             r.set(in, cy - track / 2, in + tw * frac, cy + track / 2);
             canvas.drawRoundRect(r, track / 2, track / 2, paint);
+            if(scaleStops){
+                // The Auto stop is separated from the numerical range, with an Original detent.
+                float first=in+tw*ScaleStops.FIRST/max,original=in+tw*ScaleStops.ORIGINAL/max;
+                paint.setColor(0xFF242932);canvas.drawRect(in+3*density,cy-track,first-3*density,cy+track,paint);
+                paint.setColor(ACCENT);canvas.drawCircle(in,cy,2.5f*density,paint);
+                canvas.drawCircle(original,cy,3*density,paint);
+            }
             float tr = SLIDER_THUMB * density / 2f * (isPressed() ? 1.15f : 1f), cx = in + tw * frac;
             if (isFocused()) {
                 paint.setColor(0x55FFFFFF);
@@ -406,6 +485,7 @@ final class Ui {
             float in = inset(), tw = Math.max(1, getWidth() - 2 * in);
             float f = Math.max(0f, Math.min(1f, (x - in) / tw));
             int v = min + Math.round(f * (max - min));
+            if(scaleStops)v=ScaleStops.pointer(v);
             if (v != value) {
                 value = v;
                 invalidate();
@@ -441,6 +521,7 @@ final class Ui {
         @Override public boolean onKeyDown(int code, KeyEvent e) {
             if (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT) {
                 int nv = Math.max(min, Math.min(max, value + (code == KeyEvent.KEYCODE_DPAD_RIGHT ? step : -step)));
+                if(scaleStops)nv=ScaleStops.key(value,code==KeyEvent.KEYCODE_DPAD_RIGHT?1:-1);
                 if (nv != value) {
                     value = nv;
                     invalidate();
@@ -546,16 +627,16 @@ final class Ui {
 
     /** Compact selectable capsule ("chip") for option rows. Use setSelected to show the choice. */
     static View chip(Context c, String label) {
-        LinearLayout b = new LinearLayout(c);
+        LinearLayout b = fixedControl(c,DesignTokens.CHIP_HEIGHT,T_SMALL);
         b.setGravity(Gravity.CENTER);
-        b.setMinimumHeight(dp(c, 32));
+        b.setMinimumHeight(dp(c, DesignTokens.CHIP_HEIGHT));
         b.setPadding(dp(c, 10), dp(c, 3), dp(c, 10), dp(c, 3));
-        b.setBackground(control(c, 16, false, FILL));
+        b.setBackground(control(c, R_CONTROL, false, FILL));
         b.setFocusable(true);
         b.setClickable(true);
         TextView t = text(c, T_SMALL, TEXT, true);
         t.setText(label);
-        t.setSingleLine();
+        wrapLabel(t,2);
         b.addView(t);
         b.setTag(t);
         return b;
@@ -597,7 +678,7 @@ final class Ui {
         if (numeric) e.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
         e.setGravity(Gravity.CENTER_VERTICAL);
         e.setPadding(dp(c, 12), 0, dp(c, 12), 0);
-        e.setBackground(control(c, H_BUTTON / 2, false, FILL));
+        e.setBackground(control(c, R_CONTROL, false, FILL));
         return e;
     }
 

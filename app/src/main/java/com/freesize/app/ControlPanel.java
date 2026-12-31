@@ -31,7 +31,7 @@ final class ControlPanel extends Overlay {
     private final ImageView appIcon;
     void cancelPending(){handler.removeCallbacks(apply);}
     private final Ui.SliderRow size;
-    private final View ratioChoice;
+    private final View ratioChoice, scalingChoice;
     private int pendingPct;
     private final Runnable apply = new Runnable() {
         @Override public void run() {
@@ -79,7 +79,7 @@ final class ControlPanel extends Overlay {
             @Override public void onChange(int v, boolean fromUser) {
                 pendingPct = v;
                 handler.removeCallbacks(apply);
-                handler.postDelayed(apply, 250); // keyboard / D-pad steps apply after a short pause
+                // Apply on release; avoids repeated resize and fullscreen warnings.
             }
             @Override public void onStop(int v) {
                 handler.removeCallbacks(apply);
@@ -94,27 +94,20 @@ final class ControlPanel extends Overlay {
         ratioChoice.setContentDescription("Aspect ratio");
         ratioChoice.setOnClickListener(v->chooseRatio());
         LinearLayout.LayoutParams ratioRow = Ui.fillGap(c);
-        ratioRow.leftMargin = ratioRow.rightMargin = Ui.dp(c, Ui.GAP/2);
         content.addView(ratioChoice, ratioRow);
 
-        // ---- position / input / shortcuts ----
-        LinearLayout settings = new LinearLayout(c);
-        settings.addView(button(c, "Window Position", R.drawable.ic_fs_move, false, new Runnable() {
-            @Override public void run() { host.openPositionPanel(); } }), Ui.weight(c, 1f, Ui.GAP/2));
-        settings.addView(button(c, "App Controls", R.drawable.ic_fs_sliders, false, new Runnable() {
-            @Override public void run() { host.openInputMenu(); } }), Ui.weight(c, 1f, Ui.GAP/2));
-        settings.addView(button(c, "Menu shortcuts", R.drawable.ic_remote, false, new Runnable() {
-            @Override public void run() { host.openShortcutPanel(); } }), Ui.weight(c, 1f, Ui.GAP/2));
-        content.addView(settings, Ui.fillGap(c));
-
-        // ---- scaling / presets ----
-        LinearLayout more = new LinearLayout(c);
-        more.addView(button(c, "Content Scaling", R.drawable.ic_scale, false, new Runnable() {
-            @Override public void run() { host.openScalingPanel(); } }), Ui.weight(c, 1f, Ui.GAP/2));
-        more.addView(button(c, "Window presets", R.drawable.ic_fs_bookmark, false, new Runnable() {
-            @Override public void run() { host.openPresetPanel(); } }), Ui.weight(c, 1f, Ui.GAP/2));
-        more.addView(button(c,"Workspace",R.drawable.ic_fs_map,false,host::workspace),Ui.weight(c, 1f, Ui.GAP/2));
-        content.addView(more, Ui.fillGap(c));
+        LinearLayout scaling=new LinearLayout(c);
+        scalingChoice=button(c,"Content Scaling",R.drawable.ic_v22_text,false,host::openScalingPanel);
+        scaling.addView(scalingChoice,Ui.cell(c,0,1,-2));
+        content.addView(scaling,Ui.fillGap(c));
+        LinearLayout settings=new LinearLayout(c);
+        settings.addView(button(c,"Window Position",R.drawable.ic_visual_move,false,host::openPositionPanel),Ui.cell(c,0,2,-2));
+        settings.addView(button(c,"App Controls",R.drawable.ic_visual_sliders,false,host::openInputMenu),Ui.cell(c,1,2,-2));
+        content.addView(settings,Ui.fillGap(c));
+        LinearLayout more=new LinearLayout(c);
+        more.addView(button(c,"Workspace Settings",R.drawable.ic_visual_panels,false,host::workspace),Ui.cell(c,0,2,-2));
+        more.addView(button(c,"Additional Settings",R.drawable.ic_visual_cog,false,host::additionalSettings),Ui.cell(c,1,2,-2));
+        content.addView(more,Ui.fillGap(c));
         name.setOnClickListener(v->host.choose());
         appIcon.setOnClickListener(v->host.choose());
         View add=Ui.button(c,"Add app",R.drawable.ic_fs_grid,false);
@@ -123,52 +116,21 @@ final class ControlPanel extends Overlay {
 
         // Backup controls for remote/touch; frequent actions live in the window toolbar or dock.
         LinearLayout actions=new LinearLayout(c);
-        actions.addView(button(c,"App actions",0,false,this::showAppActions),Ui.weight(c, 1f, Ui.GAP/2));
-        actions.addView(button(c,"Workspace Dock",R.drawable.ic_fs_panels,false,host::openWorkspaceDock),Ui.weight(c, 1f, Ui.GAP/2));
-        actions.addView(button(c,"Window toolbar",R.drawable.ic_fs_sliders,false,host::chooseToolbarMode),Ui.weight(c, 1f, Ui.GAP/2));
-        content.addView(actions, Ui.fill());
+        // Manual recovery for both hover surfaces, as equal primary targets.
+        actions.addView(button(c,"Window Toolbar",R.drawable.ic_visual_sliders,false,host::openWindowToolbar),Ui.cell(c,0,2,-2));
+        actions.addView(button(c,"Workspace Dock",R.drawable.ic_visual_panels,false,host::openWorkspaceDock),Ui.cell(c,1,2,-2));
+        content.addView(actions,Ui.fillGap(c));
+        content.addView(button(c,"App actions",0,false,this::showAppActions),Ui.fill());
     }
 
     private void showAppActions(){
         // The backup menu uses the same tested HostActivity actions as the window toolbar.
-        Ui.dialog(host,host.appLabel(),null,new String[]{"Back","Restart app","Close app","Cancel"},
+        Ui.dialog(host,host.appLabel(),null,new String[]{"Back","Restart app","Maximize / Restore","Window border","Close app","Cancel"},
             new Runnable[]{()->{hide();host.sendBack();},()->{hide();host.restartApp();},
-                host::closeSelected,null},2);
+                host::toggleMaximize,host::cycleSelectedBorder,host::closeSelected,null},4);
     }
 
-    private void chooseRatio(){
-        PopupMenu popup=new PopupMenu(host,ratioChoice);
-        final List<int[]> entries=new ArrayList<>();
-        for(int group=0;group<RATIOS.length;group++){
-            for(int[] ratio:RATIOS[group]){
-                String label=(group==0?"":GROUPS[group]+" · ")+ratioName(ratio[0],ratio[1]);
-                addRatioOption(popup,entries,ratio,label);
-            }
-        }
-        for(Ratios.Entry saved:host.savedRatios())
-            addRatioOption(popup,entries,new int[]{saved.w,saved.h},"Saved · "+saved.label());
-        popup.getMenu().add(1,entries.size(),entries.size(),"Custom ratios…");
-        popup.getMenu().setGroupCheckable(0,true,true);
-        popup.setOnMenuItemClickListener(item->{
-            int i=item.getItemId();
-            if(i==entries.size())host.openRatioPanel();
-            else {
-                int[] selected=entries.get(i);
-                host.requestWindow(selected[0],selected[1],host.percent());
-            }
-            return true;
-        });
-        popup.show();
-    }
-
-    private void addRatioOption(PopupMenu popup,List<int[]> entries,int[] ratio,String label){
-        int i=entries.size();
-        entries.add(ratio);
-        MenuItem item=popup.getMenu().add(0,i,i,label);
-        item.setCheckable(true);
-        item.setChecked(ratio[0]==host.ratioW() && ratio[1]==host.ratioH());
-    }
-
+    private void chooseRatio(){cancelPending();RatioChooser.show(host);}
     private static View button(Context c, String label, int icon, boolean danger, final Runnable r) {
         View b = Ui.button(c, label, icon, danger);
         b.setOnClickListener(new View.OnClickListener() {
@@ -181,7 +143,7 @@ final class ControlPanel extends Overlay {
 
     static boolean isBuiltIn(int w, int h) { return Ratios.isBuiltIn(w, h); }
 
-    static String ratioName(int w, int h) { return w == 0 ? "Match Screen" : w + ":" + h; }
+    static String ratioName(int w, int h) { return w == 0 ? "Match display ratio" : w + ":" + h; }
 
     void refresh() {
         name.setText(host.appLabel()+"  ▾");
@@ -190,6 +152,7 @@ final class ControlPanel extends Overlay {
         else appIcon.setImageDrawable(null);
         int p = host.percent();
         size.setValue(p);
+        Ui.setLabel(scalingChoice,"Content scaling: "+(host.densityMode()==Density.CUSTOM?host.densityValue()+"%":Density.modeName(host.densityMode())));
         subtitle.setText(p + "% · " + ratioName(host.ratioW(), host.ratioH()) + " · " + host.positionName());
         Ui.setLabel(ratioChoice,"Aspect ratio: "+ratioName(host.ratioW(),host.ratioH())+"  ▾");
         ratioChoice.setContentDescription("Aspect ratio: "+ratioName(host.ratioW(),host.ratioH()));

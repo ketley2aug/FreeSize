@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.2.0 • version code 9
+
+- Owner-approved design system: cleaner library, aligned buttons and panels, consistent typography/spacing, Glass Depth icon.
+- Compact 10-action toolbar (plus overflow), seven-action dock, manual access to both from the main panel, simplified Additional Settings.
+- Single-window grid-snapped reposition, nine position presets/sliders; multi-window horizontal, vertical and two three-window grid layouts with drag-to-swap or select-two swapping. Freeform and Undo removed.
+- Portrait, Landscape, Square and Display browse before applying a ratio; equivalent built-in ratios cannot be saved twice. Custom ratio lists update when edited or deleted. Unified scaling slider with Automatic and Original detents.
+- Per-app border Default/On/Off, interactive Workspace Overview, direct workspace save, grouped maintenance/reset actions. Existing input, Shizuku and virtual-display implementation retained.
+- Owner accepted the revised test APK on 1 January 2027 (9/9 UI checks); earlier functional hardware validation passed for input, dock, layouts, switching and supported glasses modes. The subsequently selected Glass Depth launcher and officially signed in-place upgrade still require device confirmation.
+- Thermal investigation [#10](https://github.com/ketley2aug/FreeSize/issues/10) remains open; resize above 100% deferred.
+
 ## 2.1.0 • version code 8
 
 - Up to three independent apps on the adaptive two-axis workspace, now with orientation-aware Automatic layout and explicit Freeform confirmation.

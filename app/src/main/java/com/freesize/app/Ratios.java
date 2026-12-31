@@ -20,6 +20,17 @@ final class Ratios {
         String label() { return name.isEmpty() ? w + ":" + h : name + " (" + w + ":" + h + ")"; }
     }
 
+    static int category(int w,int h){return w==0?0:w==h?1:w<h?2:3;}
+    // Category IDs remain stable internally; selector order is intentionally independent.
+    static final int[] CATEGORY_ORDER={2,3,1,0};
+    static String categoryName(int code){return new String[]{"Display","Square","Portrait","Landscape"}[code];}
+    static List<Entry> forCategory(int code,List<Entry> saved){
+        List<Entry> result=new ArrayList<>();
+        int[][] ordered={{0,0},{1,1},{2,3},{3,4},{9,16},{9,18},{9,21},{3,2},{4,3},{16,9},{18,9},{21,9}};
+        for(int[] r:ordered)if(category(r[0],r[1])==code)result.add(new Entry(r[0],r[1],""));
+        for(Entry e:saved)if(category(e.w,e.h)==code && !isBuiltIn(e.w,e.h))result.add(e);
+        return result;
+    }
     static int gcd(int a, int b) { while (b != 0) { int t = a % b; a = b; b = t; } return a; }
 
     /** Error text, or null if w:h is acceptable. Uses long arithmetic so nothing can overflow. */
@@ -39,7 +50,15 @@ final class Ratios {
     }
 
     static boolean isBuiltIn(int w, int h) {
-        for (int[] r : BUILT_IN) if (r[0] == w && r[1] == h) return true;
+        for (int[] r : BUILT_IN) if (equivalent(w,h,r[0],r[1])) return true;
+        return false;
+    }
+    static boolean equivalent(int w,int h,int rw,int rh){
+        if(w==0 || rw==0)return w==0 && h==0 && rw==0 && rh==0;
+        return w>0 && h>0 && rw>0 && rh>0 && (long)w*rh==(long)rw*h;
+    }
+    private static boolean exactBuiltIn(int w,int h){
+        for(int[] r:BUILT_IN)if(w==r[0] && h==r[1])return true;
         return false;
     }
 
@@ -66,7 +85,7 @@ final class Ratios {
                 String[] parts = line.split("\\|", -1);
                 String[] wh = parts[0].split(":");
                 int[] n = normalize(Long.parseLong(wh[0].trim()), Long.parseLong(wh[1].trim()));
-                if (n == null || isBuiltIn(n[0], n[1]) || indexOf(out, n[0], n[1]) >= 0 || out.size() >= MAX_SAVED) throw new IllegalArgumentException();
+                if (n == null || exactBuiltIn(n[0], n[1]) || indexOf(out, n[0], n[1]) >= 0 || out.size() >= MAX_SAVED) throw new IllegalArgumentException();
                 out.add(new Entry(n[0], n[1], cleanName(parts.length > 1 ? parts[1] : "")));
             } catch (RuntimeException e) {
                 if (invalid != null && invalid.length > 0) invalid[0]++;

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="256" height="256" role="img" aria-label="FreeSize Glass Depth launcher">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="#253750"/><stop offset="1" stop-color="#101927"/></linearGradient>
+    <linearGradient id="front" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="#668BB8"/><stop offset="1" stop-color="#385575"/></linearGradient>
+  </defs>
+  <rect width="108" height="108" rx="24" fill="url(#bg)"/>
+  <rect x="35" y="22" width="54" height="47" rx="8" fill="#31496B" stroke="#90ADCF" stroke-width="1.7"/>
+  <rect x="20" y="39" width="54" height="47" rx="8" fill="url(#front)" stroke="#C1DDF5" stroke-width="2"/>
+  <path d="M15 51V34H32M63 91H80V74" fill="none" stroke="#E7F4FF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M27 48H67" stroke="#E7F4FF" stroke-opacity=".28" stroke-width="1.4" stroke-linecap="round"/>
+</svg>

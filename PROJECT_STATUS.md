@@ -1,6 +1,6 @@
-# FreeSize 2.1.0
+# FreeSize 2.2.0
 
-Owner accepted the 2.1 Polish and Visual development builds and authorized 2.1.0 completion on 24 December 2026. The [thermal investigation](https://github.com/ketley2aug/FreeSize/issues/10) remains an unresolved known limitation, not a verified fix. Official signed device upgrade and sustained thermal validation remain outstanding. See [validation](HARDWARE-VALIDATION.md) and [progress](PROGRESS.md).
+Owner accepted the 2.2 revised UI test (9/9) on 1 January 2027 and selected Glass Depth for the release icon. The official package remains `com.freesize.app`, version code 9, with original signature verification and protected publication. The release icon and original-signed upgrade are not yet device-tested. The [thermal investigation](https://github.com/ketley2aug/FreeSize/issues/10) is unresolved; window sizes remain 30–100%. See [validation](HARDWARE-VALIDATION.md), [design system](docs/v2.2-DESIGN-SYSTEM.md) and [release notes](docs/v2.2/RELEASE-NOTES.md).
 
 ## Historical status • v1.5
 

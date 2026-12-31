@@ -1,3 +1,25 @@
+# FreeSize 2.2 hardware acceptance — 1 January 2027
+
+Tested by repository owner on VITURE Pro Neckband. Accepted test source: `f6b9c5af5b53103ed83e0ba231bdc52ebfbdf123`, Actions run [53014915846](https://github.com/ketley2aug/FreeSize/actions/runs/53014915846), isolated `com.freesize.dev.v22` package.
+
+| Revised UI acceptance | Owner result |
+| --- | --- |
+| App Library appearance compared with 2.1 | PASS |
+| Consistency of button sizes and spacing | PASS |
+| Global Settings | PASS |
+| App Controls | PASS |
+| Aspect ratio tile sizes and alignment | PASS |
+| Square and Display two-step selection | PASS |
+| Manual Window Toolbar access | PASS |
+| Absence of duplicate dock access and Undo | PASS |
+| Overall design quality | PASS |
+
+Owner reported all buttons functioning as intended and the UI consistent. Previous 2.2 hardware test passed toolbar, density slider, structured layouts/swapping, per-app borders, dock, interactive overview, saved workspaces, pointer/keyboard/remote input, all tested XREAL display resolutions. Initial UI issues were corrected; single-window drag itself worked; defective Undo was removed at owner's request. The Glass Depth icon was selected after this test, and final original-signed installation over 2.1 has not yet been physically checked. No ADB or thermal test was conducted during 2.2 UI work. Known thermal issue [#10](https://github.com/ketley2aug/FreeSize/issues/10) remains unresolved.
+
+---
+
+## Historical hardware evidence (2.1 and earlier)
+
 # V1231 development validation
 
 Android 13, HDMI 1920 × 1080 at 90 Hz. FreeSize Dev installed alongside v1.5. No physical mode changes.
