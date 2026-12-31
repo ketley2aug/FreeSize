@@ -33,7 +33,7 @@ final class RatioChooser {
         }
         root.addView(tabs,Ui.fillGap(host));
         ScrollView scroll=new ScrollView(host);tiles=new LinearLayout(host);tiles.setOrientation(LinearLayout.VERTICAL);
-        scroll.addView(tiles);root.addView(scroll,new LinearLayout.LayoutParams(-1,Ui.dp(host,172)));
+        scroll.addView(tiles);root.addView(scroll,new LinearLayout.LayoutParams(-1,Ui.dp(host,200)));
         View manage=Ui.button(host,"Manage custom ratios",R.drawable.ic_visual_sliders,false);
         manage.setOnClickListener(v->{dialog.dismiss();host.openRatioManagerFromChooser();});
         root.addView(manage,Ui.fillGap(host));
@@ -45,11 +45,10 @@ final class RatioChooser {
         for(int i=0;i<4;i++)categories[i].setSelected(i==category);
         tiles.removeAllViews();
         List<Ratios.Entry> list=new ArrayList<>();
-        for(int[] r:Ratios.BUILT_IN)if(Ratios.category(r[0],r[1])==category)list.add(new Ratios.Entry(r[0],r[1],""));
-        list.sort((a,b)->Float.compare(category==2?(float)a.h/a.w:category==3?(float)a.w/a.h:0,
-                category==2?(float)b.h/b.w:category==3?(float)b.w/b.h:0));
+        int[][] ordered={{0,0},{1,1},{2,3},{3,4},{9,16},{9,18},{9,21},{3,2},{4,3},{16,9},{18,9},{21,9}};
+        for(int[] r:ordered)if(Ratios.category(r[0],r[1])==category)list.add(new Ratios.Entry(r[0],r[1],""));
         int built=list.size();
-        for(Ratios.Entry e:host.savedRatios())if(Ratios.category(e.w,e.h)==category)list.add(e);
+        for(Ratios.Entry e:host.savedRatios())if(Ratios.category(e.w,e.h)==category && !Ratios.isBuiltIn(e.w,e.h))list.add(e);
         for(int i=0;i<list.size();i+=3){
             LinearLayout row=new LinearLayout(host);
             for(int k=i;k<i+3;k++){
@@ -57,7 +56,7 @@ final class RatioChooser {
                 Ratios.Entry e=list.get(k);
                 String name=e.w==0?"Match Display":e.label();
                 LinearLayout t=tile(host,name,e.w==0?host.displayAspect():(float)e.w/e.h,k>=built);
-                t.setSelected(e.w==host.ratioW() && e.h==host.ratioH());
+                t.setSelected(Ratios.equivalent(e.w,e.h,host.ratioW(),host.ratioH()));
                 t.setOnClickListener(v->apply(e.w,e.h));row.addView(t,Ui.weight(host,1,2));
             }
             tiles.addView(row,Ui.fillGap(host));

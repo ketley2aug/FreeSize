@@ -86,7 +86,7 @@ final class WindowToolbar extends LinearLayout {
     }
     private void showMore(){
         PopupMenu popup=new PopupMenu(getContext(),more);
-        if(compact)for(int i:PRIMARY)popup.getMenu().add(0,i,i,label(i));
+        if(compact){int order=0;for(int i:PRIMARY)popup.getMenu().add(0,i,order++,label(i));}
         popup.getMenu().add(1,SETTINGS,20,label(SETTINGS));
         if(undo)popup.getMenu().add(1,UNDO,21,label(UNDO));
         popup.setOnMenuItemClickListener(item->{listener.action(item.getItemId());return true;});

@@ -101,7 +101,8 @@ public class HostActivity extends BaseActivity {
     private ScalingPanel scalingPanel;
     private PresetPanel presetPanel;
     private Slot chromeHover, chromeTouch, chromePopup, chromeDrag;
-    private GeometrySnapshot dragBefore, undoBefore, undoAfter;
+    private GeometrySnapshot undoBefore, undoAfter;
+    private final android.graphics.RectF swapGhost=new android.graphics.RectF();
     private Slot undoSlot, swapSource, swapTarget;
     private float dragPosX, dragPosY;
     private Slot[] swapUndoOrder;
@@ -591,7 +592,7 @@ public class HostActivity extends BaseActivity {
             if(chromeHover==this)chromeHover=null;
             if(chromeTouch==this)chromeTouch=null;
             if(chromePopup==this)chromePopup=null;
-            if(chromeDrag==this){chromeDrag=null;dragBefore=null;moving=null;}
+            if(chromeDrag==this){chromeDrag=null;moving=null;swapGhost.setEmpty();}
             if(endpoint!=null)worker.execute(()->{
                 try{endpoint.releaseDisplay();}catch(RemoteException e){Diag.err("release",e);}
             });
@@ -623,7 +624,7 @@ public class HostActivity extends BaseActivity {
             select(s);snap();return;
         }
         if(slots.size()==3){
-            WorkspaceDialog.show(this,"Replace an app",names(),-1,i->{close(slots.get(i));add(id);});
+            WorkspaceDialog.show(this,"Replace an app",names(),-1,i->replaceSlot(slots.get(i).id,id));
             return;
         }
         finishReposition();
@@ -643,7 +644,7 @@ public class HostActivity extends BaseActivity {
 
     /** Opens the named-workspace list from the existing menu or future dock. */
     private void saveCurrentWorkspace(){
-        stopPan();cancelInput();dismissMenus();
+        stopPan();cancelInput();finishReposition();dismissMenus();
         SavedWorkspacePanel.saveCurrent(this,this::captureNamedWorkspace,null);
     }
     void openSavedWorkspaces(){
@@ -750,7 +751,7 @@ public class HostActivity extends BaseActivity {
     void closeSelected(){dismissMenus();close(active);}
     void library(){
         dismissMenus();
-        startActivityForResult(new Intent(this,MainActivity.class).putExtra("pick",true),42);
+        reloadSettings=true;startActivityForResult(new Intent(this,MainActivity.class).putExtra("pick",true),42);
     }
     @Override protected void onActivityResult(int code,int result,Intent data){
         super.onActivityResult(code,result,data);
@@ -771,7 +772,7 @@ public class HostActivity extends BaseActivity {
         if(!slots.contains(slot))return;
         dismissMenus();
         pendingReplacement=slot.id;
-        startActivityForResult(new Intent(this,MainActivity.class).putExtra("pick",true),REPLACE_WINDOW);
+        reloadSettings=true;startActivityForResult(new Intent(this,MainActivity.class).putExtra("pick",true),REPLACE_WINDOW);
     }
 
     private void replaceSlot(String previous,String id){
@@ -1072,7 +1073,7 @@ public class HostActivity extends BaseActivity {
     }
     private void cancelChromeDrag(){
         if(chromeDrag==null)return;
-        chromeDrag=null;moving=null;dragBefore=null;swapTarget=null;
+        chromeDrag=null;moving=null;swapTarget=null;swapGhost.setEmpty();
         paint();
     }
     private void beginReposition(Slot slot){
@@ -1085,7 +1086,7 @@ public class HostActivity extends BaseActivity {
     }
     private void finishReposition(){
         pressedWindow=null;
-        editing=false;swapSource=null;swapTarget=null;moving=null;
+        editing=false;swapSource=null;swapTarget=null;moving=null;swapGhost.setEmpty();
         if(bars!=null)bars.invalidate();
         if(stage!=null)refreshWindowChrome();
     }
@@ -1103,7 +1104,7 @@ public class HostActivity extends BaseActivity {
         if(source==null || target==null || source==target || workspaceLocked())return;
         GeometrySnapshot before=new GeometrySnapshot();
         Slot[] order=slots.toArray(new Slot[0]);
-        java.util.Collections.swap(slots,slots.indexOf(source),slots.indexOf(target));
+        if(!Workspace.swapSlots(slots,source,target))return;
         finishReposition();applySize();save();
         swapUndoOrder=order;undoSlot=source;undoBefore=before;undoAfter=new GeometrySnapshot();
         refreshWindowChrome();
@@ -1137,7 +1138,7 @@ public class HostActivity extends BaseActivity {
                 if(maximized!=null || slots.size()==1){fit=false;maximized=null;paint();}
             }
             if(slots.size()==1)previewSingle(slot,dx,dy);
-            else {swapTarget=slotAt(e.getRawX(),e.getRawY());bars.invalidate();}
+            else {previewSwap(slot,e.getRawX(),e.getRawY(),dx,dy);}
             return true;
         }
         if(action==MotionEvent.ACTION_UP){
@@ -1146,10 +1147,17 @@ public class HostActivity extends BaseActivity {
             if(slots.size()==1){singleDrop(dx,dy);return true;}
             Slot target=slotAt(e.getRawX(),e.getRawY());
             if(target!=null && target!=slot)swap(slot,target);
-            else {swapTarget=null;refreshWindowChrome();bars.invalidate();}
+            else {swapTarget=null;swapGhost.setEmpty();refreshWindowChrome();bars.invalidate();}
             return true;
         }
         return true;
+    }
+    private void previewSwap(Slot slot,float rawX,float rawY,float dx,float dy){
+        swapTarget=slotAt(rawX,rawY);
+        View v=slot.view;
+        float x=v.getX()+dx-bars.getLeft(),y=v.getY()+dy-bars.getTop();
+        swapGhost.set(x,y,x+v.getWidth()*v.getScaleX(),y+v.getHeight()*v.getScaleY());
+        bars.invalidate();
     }
     private void previewSingle(Slot slot,float dx,float dy){
         int fx=Math.max(0,availableWidth()-slot.box.w),fy=Math.max(0,availableHeight()-slot.box.h);
@@ -1259,7 +1267,7 @@ public class HostActivity extends BaseActivity {
                 if(reorderDragged){
                     swapSource=s;
                     if(slots.size()==1)previewSingle(s,dx,dy);
-                    else {swapTarget=slotAt(e.getRawX(),e.getRawY());bars.invalidate();}
+                    else {previewSwap(s,e.getRawX(),e.getRawY(),dx,dy);}
                 }
                 return true;
             case MotionEvent.ACTION_CANCEL:
@@ -1271,7 +1279,7 @@ public class HostActivity extends BaseActivity {
                 Slot target=slotAt(e.getRawX(),e.getRawY());
                 if(reorderDragged && target!=null && target!=s)swap(s,target);
                 else if(!reorderDragged && swapSource!=null && swapSource!=s)swap(swapSource,s);
-                else {swapSource=s;swapTarget=null;bars.invalidate();}
+                else {swapSource=s;swapTarget=null;swapGhost.setEmpty();bars.invalidate();}
                 return true;
             default:return true;
         }
@@ -1303,14 +1311,21 @@ public class HostActivity extends BaseActivity {
             for(Slot slot:slots){
                 if(maximized!=null && slot!=maximized)continue;
                 boolean highlight=editing && (slot==swapSource || slot==swapTarget);
-                if(!highlight && !WindowPlacement.border(borderOverride(slot),borderMode,slot==active,
+                boolean destination=editing && slots.size()>1 && slot!=swapSource;
+                if(!highlight && !destination && !WindowPlacement.border(borderOverride(slot),borderMode,slot==active,
                         moving==slot || (positionPanel!=null && positionPanel.isShowing())))continue;
-                edge.setColor(highlight?(slot==swapTarget && slot!=swapSource?0xFF8FCFA3:Ui.ACCENT):0xA8E5E8EC);
+                edge.setColor(highlight?(slot==swapTarget && slot!=swapSource?0xFF8FCFA3:Ui.ACCENT):destination?0x997EA6DC:0xA8E5E8EC);
                 edge.setStrokeWidth(highlight?stroke*2:stroke);
                 View v=slot.view;
                 float x=v.getX()-getLeft(), y=v.getY()-getTop();
                 c.drawRect(x+inset,y+inset,x+v.getWidth()*v.getScaleX()-inset,
                         y+v.getHeight()*v.getScaleY()-inset,edge);
+            }
+            if(editing && !swapGhost.isEmpty()){
+                edge.setStyle(android.graphics.Paint.Style.FILL);edge.setColor(0x337EA6DC);
+                c.drawRoundRect(swapGhost,Ui.dp(getContext(),6),Ui.dp(getContext(),6),edge);
+                edge.setStyle(android.graphics.Paint.Style.STROKE);edge.setColor(Ui.ACCENT);edge.setStrokeWidth(stroke*2);
+                c.drawRoundRect(swapGhost,Ui.dp(getContext(),6),Ui.dp(getContext(),6),edge);
             }
             if(!enabled())return;
             float w=getWidth(),h=getHeight(),t=Ui.dp(getContext(),3);
@@ -1364,6 +1379,7 @@ public class HostActivity extends BaseActivity {
     }
     private void showLayoutChoices() {
         if (slots.isEmpty()) return;
+        if(slots.size()==1){anchorWindow();openPositionPanel();return;}
         stopPan();
         cancelInput();
         WorkspacePreview.layouts(this, workspaceBoxes(), availableWidth(), availableHeight(),
@@ -1407,24 +1423,19 @@ public class HostActivity extends BaseActivity {
     void workspace(){
         dismissMenus();
         String[] options={"Choose layout · "+Workspace.MODES[Workspace.currentMode(mode,slots.size(),availableWidth(),availableHeight())],
-            "Window borders · "+WindowPlacement.BORDERS[borderMode],fit?"Actual size":"Fit all apps",
+            fit?"Actual size":"Fit all apps",
             "Center selected app","Auto-centre · "+onOff("ws.center",true),"Workspace Overview",
             "Saved Workspaces","Additional Workspace Settings","Close all apps"};
-        WorkspaceDialog.show(this,"Workspace",options,8,i->{
+        WorkspaceDialog.show(this,"Workspace",options,7,i->{
             switch(i){
                 case 0:showLayoutChoices();break;
-                case 1:
-                    String[] choices=WindowPlacement.BORDERS.clone();choices[borderMode]="● "+choices[borderMode];
-                    WorkspaceDialog.show(this,"Global window borders",choices,-1,value->{
-                        borderMode=value;prefs.edit().putInt("ws.borders",value).apply();bars.invalidate();workspace();
-                    });break;
-                case 2:toggleFitAll();break;
-                case 3:snap();save();break;
-                case 4:toggleFlag("ws.center",true);applySize();workspace();break;
-                case 5:showWorkspaceOverview();break;
-                case 6:openSavedWorkspaces();break;
-                case 7:advancedWorkspace();break;
-                case 8:confirmCloseAll();break;
+                case 1:toggleFitAll();break;
+                case 2:snap();save();break;
+                case 3:toggleFlag("ws.center",true);applySize();workspace();break;
+                case 4:showWorkspaceOverview();break;
+                case 5:openSavedWorkspaces();break;
+                case 6:advancedWorkspace();break;
+                case 7:confirmCloseAll();break;
             }
         });
     }
@@ -1435,7 +1446,8 @@ public class HostActivity extends BaseActivity {
             "Scrollbars · "+new String[]{"Auto-hide","Always","Disabled"}[bars.setting()],
             "Snap edges · "+onOff("ws.snap",true),"Restore on launch · "+onOff("ws.restore",false),
             "Smooth Canvas Scrolling · "+onOff("ws.inertia",false),"Switch apps using D-pad · "+onOff("ws.cycle",false),
-            workspaceLocked()?"Unlock window positions":"Lock window positions","Dock on hover · "+onOff("ws.dockHover",true),"Back"};
+            workspaceLocked()?"Unlock window positions":"Lock window positions","Dock on hover · "+onOff("ws.dockHover",true),
+            "Global borders · "+WindowPlacement.BORDERS[borderMode],"Back"};
         WorkspaceDialog.show(this,"Additional Workspace Settings",options,-1,i->{
             switch(i){
                 case 0:case 1:String key=i==0?"ws.gap":"ws.margin";
@@ -1447,6 +1459,11 @@ public class HostActivity extends BaseActivity {
                 case 6:toggleFlag("ws.cycle",false);break;
                 case 7:toggleFlag("ws.locked",false);finishReposition();break;
                 case 8:toggleFlag("ws.dockHover",true);break;
+                case 9:
+                    String[] choices=WindowPlacement.BORDERS.clone();choices[borderMode]="● "+choices[borderMode];
+                    WorkspaceDialog.show(this,"Global window borders",choices,-1,value->{
+                        borderMode=value;prefs.edit().putInt("ws.borders",value).apply();bars.invalidate();advancedWorkspace();
+                    });return;
                 default:workspace();return;
             }
             applySize();advancedWorkspace();

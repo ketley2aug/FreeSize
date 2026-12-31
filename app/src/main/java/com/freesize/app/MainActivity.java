@@ -560,7 +560,7 @@ public class MainActivity extends BaseActivity {
         final Object focusKey = f != null && f.getTag() instanceof String && gridBox.indexOfChild((View) f.getParent()) >= 0 ? f.getTag() : null;
         float d = getResources().getDisplayMetrics().density;
         int gridW = panelW - 2 * Ui.dp(this, Ui.PAD_PANEL);
-        int newCols = Math.max(1, (int) (gridW / (90 * d)));
+        int newCols = Math.min(11,Math.max(1, (int) (gridW / (90 * d))));
         int headerH = Ui.dp(this, Ui.H_BUTTON) + Ui.dp(this, 2 * Ui.PAD_PANEL) + Ui.dp(this, 12);
         headerH += Ui.dp(this, 40);
         int gridH = Math.max(Ui.dp(this, 200), panelH - headerH);

@@ -40,7 +40,15 @@ final class Ratios {
     }
 
     static boolean isBuiltIn(int w, int h) {
-        for (int[] r : BUILT_IN) if (r[0] == w && r[1] == h) return true;
+        for (int[] r : BUILT_IN) if (equivalent(w,h,r[0],r[1])) return true;
+        return false;
+    }
+    static boolean equivalent(int w,int h,int rw,int rh){
+        if(w==0 || rw==0)return w==0 && h==0 && rw==0 && rh==0;
+        return w>0 && h>0 && rw>0 && rh>0 && (long)w*rh==(long)rw*h;
+    }
+    private static boolean exactBuiltIn(int w,int h){
+        for(int[] r:BUILT_IN)if(w==r[0] && h==r[1])return true;
         return false;
     }
 
@@ -67,7 +75,7 @@ final class Ratios {
                 String[] parts = line.split("\\|", -1);
                 String[] wh = parts[0].split(":");
                 int[] n = normalize(Long.parseLong(wh[0].trim()), Long.parseLong(wh[1].trim()));
-                if (n == null || isBuiltIn(n[0], n[1]) || indexOf(out, n[0], n[1]) >= 0 || out.size() >= MAX_SAVED) throw new IllegalArgumentException();
+                if (n == null || exactBuiltIn(n[0], n[1]) || indexOf(out, n[0], n[1]) >= 0 || out.size() >= MAX_SAVED) throw new IllegalArgumentException();
                 out.add(new Entry(n[0], n[1], cleanName(parts.length > 1 ? parts[1] : "")));
             } catch (RuntimeException e) {
                 if (invalid != null && invalid.length > 0) invalid[0]++;

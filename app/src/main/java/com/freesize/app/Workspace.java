@@ -22,6 +22,11 @@ final class Workspace {
         return count == 3 ? new int[]{HORIZONTAL, VERTICAL, GRID_TOP, GRID_BOTTOM}
                 : new int[]{HORIZONTAL, VERTICAL};
     }
+    static <T> boolean swapSlots(java.util.List<T> slots,T source,T target){
+        int a=slots.indexOf(source), b=slots.indexOf(target);
+        if(a<0 || b<0 || a==b)return false;
+        java.util.Collections.swap(slots,a,b);return true;
+    }
     static float grid(float value) {
         return Math.round(Math.max(0f, Math.min(1f, value)) * 20f) / 20f;
     }

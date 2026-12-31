@@ -26,7 +26,12 @@ final class QuickAdjust {
         size.setValue(host.percent());
         size.listen(new Ui.Slider.Listener(){
             public void onChange(int v,boolean user){}
-            public void onStop(int v){d.dismiss();host.requestWindow(host.ratioW(),host.ratioH(),v);}
+            public void onStop(int v){
+                if(v==host.percent())return;
+                int rw=host.ratioW(),rh=host.ratioH();
+                size.setValue(host.percent());
+                host.guarded(rw,rh,v,()->{host.setWindow(rw,rh,v);size.setValue(host.percent());});
+            }
         });
         root.addView(size,Ui.fill());
         View close=Ui.button(host,"Done",0,false);close.setOnClickListener(v->d.dismiss());root.addView(close,Ui.fillGap(host));
