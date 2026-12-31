@@ -54,6 +54,18 @@ final class SavedWorkspacePanel {
                 new Runnable[]{() -> { Shortcuts.hotspotOn = true; Shortcuts.saveHotspot(a); restore.run(); }, restore, null}, -1);
     }
 
+    static void saveCurrent(Activity a,Capture capture,Runnable after){
+        if(load(a).size()>=NamedWorkspaces.MAX){toast(a,"Saved workspace limit reached");return;}
+        Ui.prompt(a,"Workspace name","Workspace "+(load(a).size()+1),"Name",name->{
+            NamedWorkspaces.Snapshot current=capture.capture(name);
+            List<NamedWorkspaces.Snapshot> latest=load(a);
+            if(current==null){toast(a,"Open an app before saving a workspace");return;}
+            if(latest.size()>=NamedWorkspaces.MAX){toast(a,"Saved workspace limit reached");return;}
+            latest.add(current.withName(NamedWorkspaces.uniqueName(latest,name,-1)));
+            save(a,latest);toast(a,"Workspace saved");if(after!=null)after.run();
+        });
+    }
+
     static void show(Activity a, Capture capture, Open open) {
         if (a.isFinishing() || a.isDestroyed()) return;
         List<NamedWorkspaces.Snapshot> list = load(a);
@@ -68,20 +80,7 @@ final class SavedWorkspacePanel {
             View add = Ui.button(a, "Save current workspace", R.drawable.ic_presets, false);
             add.setOnClickListener(v -> {
                 d.dismiss();
-                if (load(a).size() >= NamedWorkspaces.MAX) {
-                    toast(a, "You can save up to " + NamedWorkspaces.MAX + " workspaces");
-                    return;
-                }
-                Ui.prompt(a, "Workspace name", "Workspace " + (list.size() + 1), "Name", name -> {
-                    NamedWorkspaces.Snapshot current = capture.capture(name);
-                    if (current == null) { toast(a, "Open an app before saving a workspace"); return; }
-                    List<NamedWorkspaces.Snapshot> latest = load(a);
-                    if (latest.size() >= NamedWorkspaces.MAX) { toast(a, "Saved workspace limit reached"); return; }
-                    latest.add(current.withName(NamedWorkspaces.uniqueName(latest, name, -1)));
-                    save(a, latest);
-                    toast(a, "Workspace saved");
-                    show(a, capture, open);
-                });
+                saveCurrent(a,capture,()->show(a,capture,open));
             });
             box.addView(add, Ui.fillGap(a));
         }
@@ -112,7 +111,7 @@ final class SavedWorkspacePanel {
                     names.append(label(a, window.id));
                 }
                 String description = snapshot.windows.size() + (snapshot.windows.size() == 1 ? " app" : " apps")
-                        + " · " + Workspace.MODES[snapshot.mode] + " · " + names;
+                        + " · " + Workspace.MODES[Workspace.currentMode(snapshot.mode,snapshot.windows.size(),Math.round(snapshot.aspect*100),100)] + " · " + names;
                 if (unavailable != 0) description += " (" + unavailable + " unavailable)";
                 View select = Ui.option(a, snapshot.name, description);
                 View.OnClickListener click = v -> { d.dismiss(); actions(a, capture, open, snapshot); };

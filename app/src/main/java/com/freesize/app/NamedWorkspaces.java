@@ -195,8 +195,8 @@ final class NamedWorkspaces {
             boxes[i].y = window.yAt(height);
         }
         // Geometry representative of original viewport, scaled to a drawing later.
-        canvas.layout(boxes, width, height, snapshot.gap, snapshot.margin, snapshot.mode, snapshot.center);
-        if (boxes.length == 1 && snapshot.mode != 4) {
+        canvas.layout(boxes, width, height, snapshot.gap, snapshot.margin, Workspace.currentMode(snapshot.mode,boxes.length,width,height), snapshot.center);
+        if (boxes.length == 1) {
             Window w = snapshot.windows.get(0);
             int[] origin = Position.origin(width, height, boxes[0].w, boxes[0].h, w.px, w.py);
             boxes[0].x = origin[0]; boxes[0].y = origin[1];

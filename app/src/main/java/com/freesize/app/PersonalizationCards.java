@@ -166,10 +166,10 @@ final class PersonalizationCards {
             @Override public void pick(int i) { p(a).edit().putInt("g.def.dpad", i).apply(); sync.run(); }
         }, 2);
 
-        View restore = Ui.button(a, "Restore factory defaults", R.drawable.ic_restart, false);
+        View restore = Ui.button(a, "Restore defaults for new apps", R.drawable.ic_restart, false);
         restore.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                Ui.dialog(a, "Restore factory defaults?",
+                Ui.dialog(a, "Restore defaults for new apps?",
                         "Default window settings return to 75% / 16:9 / Center / Automatic scaling / Touch Mode / D-pad Mouse Scrolling. "
                                 + "Apps you already configured are not changed.",
                         new String[]{"Restore", "Cancel"},

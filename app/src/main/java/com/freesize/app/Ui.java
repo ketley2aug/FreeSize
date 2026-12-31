@@ -33,7 +33,7 @@ final class Ui {
     static final int TEXT2 = 0xFFAEB5C2;
     static int ACCENT = 0xFF8DB8F2;            // muted blue by default; user-selectable (Appearance)
     static final int DANGER = 0xFFFF8F86;      // subtle red
-    static final int GLASS_TOP_RGB = 0x2B2E34, GLASS_BOTTOM_RGB = 0x181A1F;
+    static final int GLASS_TOP_RGB = 0x292F39, GLASS_BOTTOM_RGB = 0x171C24;
     static int GLASS_TOP = 0xF72B2E34;         // alpha follows Appearance.opacity (default 97%)
     static int GLASS_BOTTOM = 0xF7181A1F;
 
@@ -59,11 +59,11 @@ final class Ui {
     static final float T_TITLE = 20, T_HEAD = 15, T_BODY = 14, T_SMALL = 12, T_LABEL = 11;
 
     // ---- sizes (dp) ----
-    static final float R_PANEL = 22, R_CARD = 14, R_CONTROL = 12, R_TILE = 12;
-    static final float H_BUTTON = 36, H_ROW = 44, H_TILE = 54;
+    static final float R_PANEL = 20, R_CARD = 12, R_CONTROL = 10, R_TILE = 14;
+    static final float H_BUTTON = 38, H_ROW = 44, H_TILE = 54;
     static final float ICON = 18, ICON_APP = 40;
     static final float PAD_PANEL = 14, PAD_CARD = 10, GAP = 6, GAP_SECTION = 10;
-    static final float SLIDER_TRACK = 3.5f, SLIDER_THUMB = 14, SLIDER_TARGET = 48;
+    static final float SLIDER_TRACK = 2.5f, SLIDER_THUMB = 14, SLIDER_TARGET = 48;
     static final float SWITCH_W = 36, SWITCH_H = 20;
     static final int ANIM_IN = 170, ANIM_OUT = 120;
 
@@ -339,6 +339,7 @@ final class Ui {
 
         private final int min, max;
         private int value, step;
+        private boolean scaleStops;
         private Listener listener;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF r = new RectF();
@@ -357,6 +358,7 @@ final class Ui {
         }
 
         void setListener(Listener l) { listener = l; }
+        void useScaleStops(){scaleStops=true;invalidate();}
         void setStep(int s) { step = Math.max(1, s); }
         int getValue() { return value; }
 
@@ -390,6 +392,13 @@ final class Ui {
             paint.setColor(isPressed() || isHovered() ? lighten(ACCENT, 0.3f) : ACCENT);
             r.set(in, cy - track / 2, in + tw * frac, cy + track / 2);
             canvas.drawRoundRect(r, track / 2, track / 2, paint);
+            if(scaleStops){
+                // The Auto stop is separated from the numerical range, with an Original detent.
+                float first=in+tw*ScaleStops.FIRST/max,original=in+tw*ScaleStops.ORIGINAL/max;
+                paint.setColor(0xFF242932);canvas.drawRect(in+3*density,cy-track,first-3*density,cy+track,paint);
+                paint.setColor(ACCENT);canvas.drawCircle(in,cy,2.5f*density,paint);
+                canvas.drawCircle(original,cy,3*density,paint);
+            }
             float tr = SLIDER_THUMB * density / 2f * (isPressed() ? 1.15f : 1f), cx = in + tw * frac;
             if (isFocused()) {
                 paint.setColor(0x55FFFFFF);
@@ -406,6 +415,7 @@ final class Ui {
             float in = inset(), tw = Math.max(1, getWidth() - 2 * in);
             float f = Math.max(0f, Math.min(1f, (x - in) / tw));
             int v = min + Math.round(f * (max - min));
+            if(scaleStops)v=ScaleStops.pointer(v);
             if (v != value) {
                 value = v;
                 invalidate();
@@ -441,6 +451,7 @@ final class Ui {
         @Override public boolean onKeyDown(int code, KeyEvent e) {
             if (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT) {
                 int nv = Math.max(min, Math.min(max, value + (code == KeyEvent.KEYCODE_DPAD_RIGHT ? step : -step)));
+                if(scaleStops)nv=ScaleStops.key(value,code==KeyEvent.KEYCODE_DPAD_RIGHT?1:-1);
                 if (nv != value) {
                     value = nv;
                     invalidate();

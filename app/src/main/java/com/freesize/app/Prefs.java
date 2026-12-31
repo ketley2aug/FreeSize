@@ -48,6 +48,20 @@ final class Prefs {
         return keys.size();
     }
 
+    /** Existing configured apps only; defaults, presets and saved workspaces stay untouched. */
+    static int resetGeometry(Context c,boolean size,boolean ratio,boolean position){
+        SharedPreferences p=get(c);SharedPreferences.Editor e=p.edit();
+        java.util.List<String> keys=sizeKeys(p.getAll().keySet());
+        for(String key:keys){
+            String prefix=key.substring(0,key.length()-"percent".length());
+            if(size)e.putInt(key,DEFAULT_PERCENT);
+            if(ratio)e.putInt(prefix+"w",DEFAULT_RATIO_W).putInt(prefix+"h",DEFAULT_RATIO_H);
+            if(position)e.putFloat(prefix+"px",Position.CENTER).putFloat(prefix+"py",Position.CENTER)
+                .remove(prefix+"canvasX").remove(prefix+"canvasY");
+        }
+        e.apply();return keys.size();
+    }
+
     // ---- tolerant readers: a wrong-typed or corrupt value falls back to the default instead of crashing ----
     static int safeInt(SharedPreferences p, String key, int def) {
         try { return p.getInt(key, def); } catch (RuntimeException e) { Diag.add("PREF invalid value for " + key + ", using default"); return def; }

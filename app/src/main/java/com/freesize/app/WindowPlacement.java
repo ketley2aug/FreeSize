@@ -5,6 +5,12 @@ final class WindowPlacement {
     static final int OFF = 0, POSITIONING = 1, ALWAYS = 2;
     static final String[] BORDERS = {"Off", "While positioning", "Always visible"};
 
+    static final int DEFAULT = 0, FORCE_ON = 1, FORCE_OFF = 2;
+    static int nextOverride(int value) { return value >= 0 && value < 2 ? value + 1 : DEFAULT; }
+    static boolean border(int override, int global, boolean selected, boolean positioning) {
+        return override == FORCE_ON || (override != FORCE_OFF && outlined(global,selected,positioning));
+    }
+    static String overrideName(int value) { return value == FORCE_ON ? "On" : value == FORCE_OFF ? "Off" : "Default"; }
     static boolean outlined(int preference, boolean selected, boolean positioning) {
         return preference == ALWAYS || preference == POSITIONING && selected && positioning;
     }

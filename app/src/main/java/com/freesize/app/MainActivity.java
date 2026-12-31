@@ -125,10 +125,13 @@ public class MainActivity extends BaseActivity {
         // ---- header: title, search, settings (all inside the centred panel) ----
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.ic_launcher);
+        top.addView(mark,new LinearLayout.LayoutParams(Ui.dp(this,34),Ui.dp(this,34)));
         TextView brand = Ui.text(this, Ui.T_TITLE, Ui.TEXT, true);
         brand.setText("FreeSize");
         brand.setPadding(Ui.dp(this, 4), 0, Ui.dp(this, 16), 0);
         top.addView(brand, new LinearLayout.LayoutParams(-2, -2));
+        LinearLayout tabs=new LinearLayout(this);tabs.setGravity(Gravity.CENTER_VERTICAL);
         String[] tabNames = {"All Apps", "Favourites", "Recent"};
         for (int t = 0; t < 3; t++) {
             final int idx = t;
@@ -139,7 +142,7 @@ public class MainActivity extends BaseActivity {
             tabViews[t] = chip;
             LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, Ui.dp(this, 32));
             tl.rightMargin = Ui.dp(this, 4);
-            top.addView(chip, tl);
+            tabs.addView(chip, tl);
         }
         tabViews[0].setSelected(true);
         clearRecent = Ui.chip(this, "Clear");
@@ -148,7 +151,7 @@ public class MainActivity extends BaseActivity {
         clearRecent.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { confirmClearRecent(); }
         });
-        top.addView(clearRecent, new LinearLayout.LayoutParams(-2, Ui.dp(this, 32)));
+        tabs.addView(clearRecent, new LinearLayout.LayoutParams(-2, Ui.dp(this, 32)));
         top.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
         search = new EditText(this);
         search.setHint("Search apps");
@@ -165,7 +168,7 @@ public class MainActivity extends BaseActivity {
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
             @Override public void afterTextChanged(Editable s) { filter(); }
         });
-        top.addView(search, new LinearLayout.LayoutParams(Ui.dp(this, 260), Ui.dp(this, Ui.H_BUTTON)));
+        top.addView(search, new LinearLayout.LayoutParams(0, Ui.dp(this, Ui.H_BUTTON), 2f));
         View settings = Ui.iconButton(this, R.drawable.ic_settings);
         settings.setContentDescription("Settings");
         settings.setOnClickListener(new View.OnClickListener() {
@@ -175,15 +178,17 @@ public class MainActivity extends BaseActivity {
         slp.leftMargin = Ui.dp(this, 8);
         top.addView(settings, slp);
         panel.addView(top, Ui.fill());
+        android.widget.HorizontalScrollView tabsScroll=new android.widget.HorizontalScrollView(this);
+        tabsScroll.setHorizontalScrollBarEnabled(false);tabsScroll.setFillViewport(true);
+        tabsScroll.addView(tabs,new android.widget.FrameLayout.LayoutParams(-2,-2));
+        panel.addView(tabsScroll,Ui.fillGap(this));
         // The add-app picker remains unchanged; named workspaces belong to the main library.
         if (!getIntent().getBooleanExtra("pick", false)) {
-            LinearLayout savedRow = new LinearLayout(this);
+            tabs.addView(new View(this),new LinearLayout.LayoutParams(0,1,1f));
             View saved = Ui.chip(this, "Saved Workspaces");
             saved.setOnClickListener(v -> SavedWorkspacePanel.show(this, null, this::openSavedWorkspace));
-            savedRow.addView(saved);
-            LinearLayout.LayoutParams savedLp = Ui.fill();
-            savedLp.topMargin = Ui.dp(this, 6);
-            panel.addView(savedRow, savedLp);
+            tabs.addView(saved);
+
         }
 
         // ---- Shizuku problem banner (slim, only when there is a problem) ----
@@ -221,7 +226,7 @@ public class MainActivity extends BaseActivity {
                 int aw = r - l - root.getPaddingLeft() - root.getPaddingRight();
                 int ah = b - t - root.getPaddingTop() - root.getPaddingBottom();
                 if (aw <= 0 || ah <= 0) return;
-                int pw = Math.round(aw * 0.84f), ph = Math.round(ah * 0.84f);
+                int pw = Math.min(Math.round(aw * 0.94f),Ui.dp(MainActivity.this,1200)), ph = Math.round(ah * 0.88f);
                 FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) panel.getLayoutParams();
                 if (lp.width != pw || lp.height != ph) {
                     lp.width = pw;
@@ -557,7 +562,7 @@ public class MainActivity extends BaseActivity {
         int gridW = panelW - 2 * Ui.dp(this, Ui.PAD_PANEL);
         int newCols = Math.max(1, (int) (gridW / (90 * d)));
         int headerH = Ui.dp(this, Ui.H_BUTTON) + Ui.dp(this, 2 * Ui.PAD_PANEL) + Ui.dp(this, 12);
-        if (!getIntent().getBooleanExtra("pick", false)) headerH += Ui.dp(this, 38);
+        headerH += Ui.dp(this, 40);
         int gridH = Math.max(Ui.dp(this, 200), panelH - headerH);
         int newH = Math.max(Ui.dp(this, 84), Math.min(Ui.dp(this, 128), gridH / TARGET_ROWS));
         int newW = gridW / newCols;
@@ -599,7 +604,7 @@ public class MainActivity extends BaseActivity {
         item.setOrientation(LinearLayout.VERTICAL);
         item.setGravity(Gravity.CENTER_HORIZONTAL);
         item.setPadding(Ui.dp(this, 3), Ui.dp(this, 7), Ui.dp(this, 3), Ui.dp(this, 3));
-        item.setBackground(Ui.control(this, Ui.R_TILE, false, 0)); // transparent idle; subtle hover; white focus ring
+        item.setBackground(Ui.control(this, Ui.R_TILE, false, 0x08FFFFFF)); // transparent idle; subtle hover; white focus ring
         item.setTag(app.component);
         item.setFocusable(true);
         item.setClickable(true);

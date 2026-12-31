@@ -30,7 +30,7 @@ final class AppLists {
                 || "com.freesize.dev.a".equals(pkg) || "com.freesize.dev.b".equals(pkg)
                 || "com.freesize.dev.c".equals(pkg) || "com.freesize.dev.d".equals(pkg)
                 || "com.freesize.dev.integration".equals(pkg) || "com.freesize.dev.polish".equals(pkg)
-                || "com.freesize.dev.visual".equals(pkg);
+                || "com.freesize.dev.visual".equals(pkg) || "com.freesize.dev.v22".equals(pkg);
     }
 
     /** Adds or removes; returns true if the component is a favourite afterwards. Never duplicates. */

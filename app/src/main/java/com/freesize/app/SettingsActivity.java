@@ -136,6 +136,18 @@ public class SettingsActivity extends BaseActivity {
             @Override public void onClick(View v) { confirmResetAll(); }
         });
         ws.addView(reset, Ui.fill());
+        String[] geometry={"Reset all aspect ratios to 16:9","Reset all window positions to Center","Reset all window geometry"};
+        for(int i=0;i<geometry.length;i++){
+            final int action=i;
+            View b=Ui.button(this,geometry[i],R.drawable.ic_visual_reload,false);
+            b.setOnClickListener(v->Ui.dialog(this,geometry[action]+"?",
+                "Only the selected window geometry of configured apps is reset. Input, scaling, shortcuts, presets and saved workspaces are retained.",
+                new String[]{"Reset","Cancel"},new Runnable[]{()->{
+                    int n=Prefs.resetGeometry(this,action==2,action!=1,action!=0);
+                    Toast.makeText(this,n+" apps updated",Toast.LENGTH_SHORT).show();
+                },null},0));
+            ws.addView(b,Ui.fillGap(this));
+        }
         TextView wn = Ui.note(this, "Size only. Aspect ratio, text scaling, input, position and all other settings are kept. App data is never touched.");
         wn.setPadding(Ui.dp(this, 4), Ui.dp(this, 6), 0, 0);
         ws.addView(wn, Ui.fill());

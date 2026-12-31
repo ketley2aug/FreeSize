@@ -20,6 +20,7 @@ final class Ratios {
         String label() { return name.isEmpty() ? w + ":" + h : name + " (" + w + ":" + h + ")"; }
     }
 
+    static int category(int w,int h){return w==0?0:w==h?1:w<h?2:3;}
     static int gcd(int a, int b) { while (b != 0) { int t = a % b; a = b; b = t; } return a; }
 
     /** Error text, or null if w:h is acceptable. Uses long arithmetic so nothing can overflow. */

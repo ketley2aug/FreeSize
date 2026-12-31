@@ -13,7 +13,7 @@ final class ChromeStyle {
     static View button(Context c,int resource,int size,boolean danger) {
         LinearLayout button=new LinearLayout(c);
         button.setGravity(Gravity.CENTER);
-        float radius=size/2f;
+        float radius=11f;
         StateListDrawable backgrounds=new StateListDrawable();
         backgrounds.addState(new int[]{-android.R.attr.state_enabled},Ui.shape(c,radius,0,0,0));
         backgrounds.addState(new int[]{android.R.attr.state_pressed},
@@ -30,7 +30,7 @@ final class ChromeStyle {
         icon.setDuplicateParentStateEnabled(true);
         if(danger)icon.setImageTintList(new ColorStateList(new int[][]{
                 {android.R.attr.state_pressed},{android.R.attr.state_hovered},{android.R.attr.state_focused},{}},
-                new int[]{Ui.DANGER,Ui.DANGER,Ui.DANGER,Ui.TEXT}));
+                new int[]{Ui.DANGER,Ui.DANGER,Ui.DANGER,Ui.DANGER}));
         button.addView(icon);
         return button;
     }

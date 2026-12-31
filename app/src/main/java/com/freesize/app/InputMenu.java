@@ -60,7 +60,7 @@ final class InputMenu extends Overlay {
         }
         LinearLayout mb = new LinearLayout(c);
         mb.setOrientation(LinearLayout.VERTICAL);
-        mb.addView(Ui.section(c, "Vertical-only method"));
+        mb.addView(Ui.section(c, "Vertical scrolling method"));
         LinearLayout mrow = new LinearLayout(c);
         method[0] = Ui.option(c, "Mouse wheel", "Scroll with wheel events.");
         method[1] = Ui.option(c, "Touch swipe", "Scroll with touchscreen swipes.");
@@ -75,21 +75,24 @@ final class InputMenu extends Overlay {
         methodBox = mb;
         content.addView(mb, Ui.fill());
 
-        content.addView(Ui.section(c, "Scrolling"));
+        LinearLayout scrolling=new LinearLayout(c);scrolling.setOrientation(LinearLayout.VERTICAL);scrolling.setVisibility(View.GONE);
+        View scrollingButton=Ui.button(c,"Scrolling settings  ▾",0,false);
+        scrollingButton.setOnClickListener(v->{boolean open=scrolling.getVisibility()!=View.VISIBLE;scrolling.setVisibility(open?View.VISIBLE:View.GONE);Ui.setLabel(scrollingButton,open?"Scrolling settings  ▴":"Scrolling settings  ▾");});
+        content.addView(scrollingButton,Ui.fillGap(c));content.addView(scrolling,Ui.fill());
         sens = new Ui.SliderRow(c, "Scroll sensitivity", 25, 300).unit("%");
         sens.listen(new Ui.Slider.Listener() {
             @Override public void onChange(int v, boolean user) { host.config().sensPct = v; host.inputChanged(); }
             @Override public void onStop(int v) { }
         });
-        content.addView(sens, Ui.fill());
-        hold = new Ui.SliderRow(c, "Hold duration", 250, 1000).unit(" ms");
+        scrolling.addView(sens, Ui.fill());
+        hold = new Ui.SliderRow(c, "Mouse hold duration", 250, 1000).unit(" ms");
         hold.listen(new Ui.Slider.Listener() {
             @Override public void onChange(int v, boolean user) { host.config().holdMs = v; host.inputChanged(); }
             @Override public void onStop(int v) { }
         });
         holdRow = hold;
-        content.addView(hold, Ui.fill());
-        wheel = new Ui.Toggle(c, "Mouse wheel scrolls by touch", "Touch Mode only.");
+        scrolling.addView(hold, Ui.fill());
+        wheel = new Ui.Toggle(c, "Convert mouse wheel to touch swipes", "Touch Mode only.");
         wheel.setListener(new Ui.Toggle.OnChange() {
             @Override public void onChange(boolean on) { host.config().wheelToTouch = on; changed(); }
         });
@@ -97,14 +100,17 @@ final class InputMenu extends Overlay {
         wl.topMargin = Ui.dp(c, 4);
         content.addView(wheel, wl);
 
-        content.addView(Ui.section(c, "Troubleshooting Logs"));
+        LinearLayout troubleshooting=new LinearLayout(c);troubleshooting.setOrientation(LinearLayout.VERTICAL);troubleshooting.setVisibility(View.GONE);
+        View troubleshootingButton=Ui.button(c,"Troubleshooting & reset  ▾",0,false);
+        troubleshootingButton.setOnClickListener(v->{boolean open=troubleshooting.getVisibility()!=View.VISIBLE;troubleshooting.setVisibility(open?View.VISIBLE:View.GONE);Ui.setLabel(troubleshootingButton,open?"Troubleshooting & reset  ▴":"Troubleshooting & reset  ▾");});
+        content.addView(troubleshootingButton,Ui.fillGap(c));content.addView(troubleshooting,Ui.fill());
         log = new Ui.Toggle(c, "Record input log", "Off by default. No typed text is recorded.");
         log.setListener(new Ui.Toggle.OnChange() {
             @Override public void onChange(boolean on) {
                 if (on != host.logging()) host.toggleLog();
             }
         });
-        content.addView(log, Ui.fillGap(c));
+        troubleshooting.addView(log, Ui.fillGap(c));
         LinearLayout acts = new LinearLayout(c);
         View capture = Ui.button(c, "Capture focus state", 0, false);
         capture.setOnClickListener(new View.OnClickListener() {
@@ -116,7 +122,7 @@ final class InputMenu extends Overlay {
         });
         acts.addView(capture, Ui.weight(c, 1f, 3));
         acts.addView(reset, Ui.weight(c, 1f, 3));
-        content.addView(acts, Ui.fill());
+        troubleshooting.addView(acts, Ui.fill());
     }
 
     @Override protected void onShow() { refresh(); }
