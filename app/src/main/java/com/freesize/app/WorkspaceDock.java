@@ -40,7 +40,7 @@ final class WorkspaceDock {
         dock.setFillViewport(false);
         dock.setHorizontalScrollBarEnabled(false);
         dock.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        dock.setBackground(Ui.glass(stage.getContext(), 17));
+        dock.setBackground(Ui.glass(stage.getContext(),Ui.R_PANEL));
         int pad=dp(ChromeMetrics.DOCK_PAD);
         dock.setPadding(pad,pad,pad,pad);
         dock.setVisibility(View.GONE);

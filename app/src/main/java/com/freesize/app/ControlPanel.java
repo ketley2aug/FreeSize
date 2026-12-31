@@ -94,20 +94,19 @@ final class ControlPanel extends Overlay {
         ratioChoice.setContentDescription("Aspect ratio");
         ratioChoice.setOnClickListener(v->chooseRatio());
         LinearLayout.LayoutParams ratioRow = Ui.fillGap(c);
-        ratioRow.leftMargin = ratioRow.rightMargin = Ui.dp(c, Ui.GAP/2);
         content.addView(ratioChoice, ratioRow);
 
         LinearLayout scaling=new LinearLayout(c);
         scalingChoice=button(c,"Content Scaling",R.drawable.ic_v22_text,false,host::openScalingPanel);
-        scaling.addView(scalingChoice,Ui.weight(c,1,3));
+        scaling.addView(scalingChoice,Ui.cell(c,0,1,-2));
         content.addView(scaling,Ui.fillGap(c));
         LinearLayout settings=new LinearLayout(c);
-        settings.addView(button(c,"Window Position",R.drawable.ic_visual_move,false,host::openPositionPanel),Ui.weight(c,1,3));
-        settings.addView(button(c,"App Controls",R.drawable.ic_visual_sliders,false,host::openInputMenu),Ui.weight(c,1,3));
+        settings.addView(button(c,"Window Position",R.drawable.ic_visual_move,false,host::openPositionPanel),Ui.cell(c,0,2,-2));
+        settings.addView(button(c,"App Controls",R.drawable.ic_visual_sliders,false,host::openInputMenu),Ui.cell(c,1,2,-2));
         content.addView(settings,Ui.fillGap(c));
         LinearLayout more=new LinearLayout(c);
-        more.addView(button(c,"Workspace Settings",R.drawable.ic_visual_panels,false,host::workspace),Ui.weight(c,1,3));
-        more.addView(button(c,"Additional Settings",R.drawable.ic_visual_cog,false,host::additionalSettings),Ui.weight(c,1,3));
+        more.addView(button(c,"Workspace Settings",R.drawable.ic_visual_panels,false,host::workspace),Ui.cell(c,0,2,-2));
+        more.addView(button(c,"Additional Settings",R.drawable.ic_visual_cog,false,host::additionalSettings),Ui.cell(c,1,2,-2));
         content.addView(more,Ui.fillGap(c));
         name.setOnClickListener(v->host.choose());
         appIcon.setOnClickListener(v->host.choose());
@@ -117,9 +116,11 @@ final class ControlPanel extends Overlay {
 
         // Backup controls for remote/touch; frequent actions live in the window toolbar or dock.
         LinearLayout actions=new LinearLayout(c);
-        actions.addView(button(c,"App actions",0,false,this::showAppActions),Ui.weight(c, 1f, Ui.GAP/2));
-        actions.addView(button(c,"Workspace Dock",R.drawable.ic_fs_panels,false,host::openWorkspaceDock),Ui.weight(c, 1f, Ui.GAP/2));
-        content.addView(actions, Ui.fill());
+        // Manual recovery for both hover surfaces, as equal primary targets.
+        actions.addView(button(c,"Window Toolbar",R.drawable.ic_visual_sliders,false,host::openWindowToolbar),Ui.cell(c,0,2,-2));
+        actions.addView(button(c,"Workspace Dock",R.drawable.ic_visual_panels,false,host::openWorkspaceDock),Ui.cell(c,1,2,-2));
+        content.addView(actions,Ui.fillGap(c));
+        content.addView(button(c,"App actions",0,false,this::showAppActions),Ui.fill());
     }
 
     private void showAppActions(){
@@ -142,7 +143,7 @@ final class ControlPanel extends Overlay {
 
     static boolean isBuiltIn(int w, int h) { return Ratios.isBuiltIn(w, h); }
 
-    static String ratioName(int w, int h) { return w == 0 ? "Match Screen" : w + ":" + h; }
+    static String ratioName(int w, int h) { return w == 0 ? "Match display ratio" : w + ":" + h; }
 
     void refresh() {
         name.setText(host.appLabel()+"  ▾");

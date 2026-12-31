@@ -83,9 +83,7 @@ public class SettingsActivity extends BaseActivity {
         scroll.post(new Runnable() { @Override public void run() { scrollRef.scrollTo(0, savedScroll); savedScroll = 0; } });
         page.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
 
-        // ---- menu shortcuts ----
         shortcuts = new ShortcutSettings(this, null);
-        col.addView(card("Menu shortcuts (global)", shortcuts).root, Ui.fillGap(this));
 
         // ---- display ----
         LinearLayout disp = new LinearLayout(this);
@@ -99,12 +97,12 @@ public class SettingsActivity extends BaseActivity {
             }
         });
         disp.addView(immersive, Ui.fillGap(this));
-        col.addView(card("Display", disp).root, Ui.fillGap(this));
+        col.addView(card("Display", disp).root, sectionGap());
 
         LinearLayout advancedFocus = new LinearLayout(this);
         advancedFocus.setOrientation(LinearLayout.VERTICAL);
         advancedFocus.addView(Ui.section(this, "Keyboard & Remote Focus"));
-        LinearLayout fc = new LinearLayout(this);
+        LinearLayout fc = Ui.equalRow(this);
         for (int i = 0; i < 3; i++) {
             final int idx = i;
             focus[i] = Ui.option(this, FOCUS[i] + (i == Prefs.OWN_FOCUS_DEFAULT ? " (default)" : ""), FOCUS_DESC[i]);
@@ -114,7 +112,7 @@ public class SettingsActivity extends BaseActivity {
                     refresh();
                 }
             });
-            fc.addView(focus[i], Ui.weight(this, 1f, 3));
+            fc.addView(focus[i],Ui.cell(this,i,3,-2));
         }
         advancedFocus.addView(fc, Ui.fill());
         TextView fn = Ui.note(this, "Focus changes apply the next time you open an app.");
@@ -123,47 +121,44 @@ public class SettingsActivity extends BaseActivity {
 
         // ---- appearance ----
         col.addView(card("Appearance", PersonalizationCards.appearance(this, new Runnable() {
-            @Override public void run() { rebuild(); } })).root, Ui.fillGap(this));
+            @Override public void run() { rebuild(); } })).root, sectionGap());
 
         // ---- default window settings ----
-        col.addView(card("App Window Defaults", PersonalizationCards.defaults(this)).root, Ui.fillGap(this));
+        col.addView(card("App Window Defaults", PersonalizationCards.defaults(this)).root, sectionGap());
 
-        // ---- window sizes ----
+        col.addView(card("Menu shortcuts (global)", shortcuts).root, sectionGap());
+
+        // ---- window geometry and history ----
         LinearLayout ws = new LinearLayout(this);
         ws.setOrientation(LinearLayout.VERTICAL);
-        View reset = Ui.button(this, "Reset all app window sizes to " + Prefs.DEFAULT_PERCENT + "%", R.drawable.ic_restart, false);
-        reset.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { confirmResetAll(); }
-        });
-        ws.addView(reset, Ui.fill());
-        String[] geometry={"Reset all aspect ratios to 16:9","Reset all window positions to Center","Reset all window geometry"};
+        View reset=Ui.settingAction(this,"Reset window sizes",Prefs.DEFAULT_PERCENT+"%",R.drawable.ic_restart,false);
+        reset.setOnClickListener(v->confirmResetAll());
+        ws.addView(reset,Ui.fill());
+        String[] geometry={"Reset aspect ratios","Reset window positions","Reset all window geometry"};
+        String[] values={"16:9","Centre","Size, ratio and position"};
         for(int i=0;i<geometry.length;i++){
             final int action=i;
-            View b=Ui.button(this,geometry[i],R.drawable.ic_visual_reload,false);
+            ws.addView(Ui.rule(this));
+            View b=Ui.settingAction(this,geometry[i],values[i],R.drawable.ic_restart,false);
             b.setOnClickListener(v->Ui.dialog(this,geometry[action]+"?",
                 "Only the selected window geometry of configured apps is reset. Input, scaling, shortcuts, presets and saved workspaces are retained.",
                 new String[]{"Reset","Cancel"},new Runnable[]{()->{
                     int n=Prefs.resetGeometry(this,action==2,action!=1,action!=0);
                     Toast.makeText(this,n+" apps updated",Toast.LENGTH_SHORT).show();
                 },null},0));
-            ws.addView(b,Ui.fillGap(this));
+            ws.addView(b,Ui.fill());
         }
-        TextView wn = Ui.note(this, "Size only. Aspect ratio, text scaling, input, position and all other settings are kept. App data is never touched.");
-        wn.setPadding(Ui.dp(this, 4), Ui.dp(this, 6), 0, 0);
-        ws.addView(wn, Ui.fill());
-        View clr = Ui.button(this, "Clear Recent Apps", 0, false);
-        clr.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                Ui.dialog(SettingsActivity.this, "Clear recent apps?", "Only the Recent list is emptied.",
-                        new String[]{"Clear", "Cancel"}, new Runnable[]{new Runnable() { @Override public void run() {
-                            Prefs.get(SettingsActivity.this).edit().remove("g.recent").apply();
-                        } }, null}, -1);
-            }
-        });
-        LinearLayout.LayoutParams clp = Ui.fill();
-        clp.topMargin = Ui.dp(this, 8);
-        ws.addView(clr, clp);
-        col.addView(card("Window sizes and recent apps", ws).root, Ui.fillGap(this));
+        TextView wn=Ui.note(this,"Resets apply to configured apps. Installed app data and other settings are kept.");
+        wn.setPadding(0,Ui.dp(this,Ui.GAP),0,Ui.dp(this,Ui.GAP));
+        ws.addView(wn,Ui.fill());
+        col.addView(card("Window geometry",ws).root,sectionGap());
+
+        LinearLayout recent=new LinearLayout(this);recent.setOrientation(LinearLayout.VERTICAL);
+        View clr=Ui.settingAction(this,"Clear Recent Apps",null,R.drawable.ic_fs_cross,true);
+        clr.setOnClickListener(v->Ui.dialog(this,"Clear recent apps?","Only the Recent list is emptied.",
+                new String[]{"Clear","Cancel"},new Runnable[]{()->Prefs.get(this).edit().remove("g.recent").apply(),null},0));
+        recent.addView(clr,Ui.fill());
+        col.addView(card("App history",recent).root,sectionGap());
 
         // ---- guide and tips ----
         LinearLayout guide = new LinearLayout(this);
@@ -175,7 +170,7 @@ public class SettingsActivity extends BaseActivity {
         View readGuide = Ui.button(this, "Open Guide & Tips", 0, false);
         readGuide.setOnClickListener(v -> Tips.guide(this, 0));
         guide.addView(readGuide, Ui.fill());
-        col.addView(card("Guide & Tips", guide).root, Ui.fillGap(this));
+        col.addView(card("Guide & Tips", guide).root, sectionGap());
 
         // ---- diagnostics ----
         LinearLayout dg = new LinearLayout(this);
@@ -221,7 +216,7 @@ public class SettingsActivity extends BaseActivity {
         LinearLayout advancedBody = new LinearLayout(this);
         advancedBody.setOrientation(LinearLayout.VERTICAL);
         advancedBody.addView(advancedFocus, Ui.fillGap(this));
-        advancedBody.addView(card("Troubleshooting Logs", dg).root, Ui.fillGap(this));
+        advancedBody.addView(card("Troubleshooting Logs", dg).root, sectionGap());
         advancedBody.setVisibility(advancedOpen ? View.VISIBLE : View.GONE);
         advanced.addView(advancedBody, Ui.fill());
         advancedButton.setOnClickListener(v -> {
@@ -229,7 +224,7 @@ public class SettingsActivity extends BaseActivity {
             advancedBody.setVisibility(advancedOpen ? View.VISIBLE : View.GONE);
             Ui.setLabel(advancedButton, advancedOpen ? "Hide Advanced Settings" : "Show Advanced Settings");
         });
-        col.addView(card("Advanced Settings", advanced).root, Ui.fillGap(this));
+        col.addView(card("Advanced Settings", advanced).root, sectionGap());
 
         // ---- shizuku + about ----
         LinearLayout sz = new LinearLayout(this);
@@ -243,7 +238,7 @@ public class SettingsActivity extends BaseActivity {
                 + " (API " + Build.VERSION.SDK_INT + ")");
         dev.setPadding(0, Ui.dp(this, 2), 0, 0);
         sz.addView(dev, Ui.fill());
-        col.addView(card("About FreeSize & Shizuku", sz).root, Ui.fillGap(this));
+        col.addView(card("About FreeSize & Shizuku", sz).root, sectionGap());
 
         setContentView(page);
         refresh();
@@ -259,6 +254,8 @@ public class SettingsActivity extends BaseActivity {
         catch (PackageManager.NameNotFoundException e) { return ""; }
     }
 
+    private LinearLayout.LayoutParams sectionGap(){LinearLayout.LayoutParams p=Ui.fill();p.bottomMargin=Ui.dp(this,Ui.GAP_SECTION);return p;}
+
     private LinearLayout.LayoutParams wrap() {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
         lp.leftMargin = Ui.dp(this, 6);
@@ -272,10 +269,10 @@ public class SettingsActivity extends BaseActivity {
         Card k = new Card();
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
-        c.setPadding(Ui.dp(this, Ui.PAD_PANEL), Ui.dp(this, 8), Ui.dp(this, Ui.PAD_PANEL), Ui.dp(this, Ui.PAD_PANEL));
+        c.setPadding(Ui.dp(this,Ui.PAD_PANEL),Ui.dp(this,Ui.PAD_CARD),Ui.dp(this,Ui.PAD_PANEL),Ui.dp(this,Ui.PAD_CARD));
         c.setBackground(Ui.glass(this, Ui.R_PANEL));
         TextView h = Ui.section(this, title);
-        h.setPadding(Ui.dp(this, 4), Ui.dp(this, 6), 0, Ui.dp(this, 2));
+        h.setPadding(0,0,0,Ui.dp(this,Ui.GAP));
         c.addView(h);
         c.addView(inner, new LinearLayout.LayoutParams(-1, -2));
         k.root = c;

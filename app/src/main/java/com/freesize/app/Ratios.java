@@ -21,6 +21,16 @@ final class Ratios {
     }
 
     static int category(int w,int h){return w==0?0:w==h?1:w<h?2:3;}
+    // Category IDs remain stable internally; selector order is intentionally independent.
+    static final int[] CATEGORY_ORDER={2,3,1,0};
+    static String categoryName(int code){return new String[]{"Display","Square","Portrait","Landscape"}[code];}
+    static List<Entry> forCategory(int code,List<Entry> saved){
+        List<Entry> result=new ArrayList<>();
+        int[][] ordered={{0,0},{1,1},{2,3},{3,4},{9,16},{9,18},{9,21},{3,2},{4,3},{16,9},{18,9},{21,9}};
+        for(int[] r:ordered)if(category(r[0],r[1])==code)result.add(new Entry(r[0],r[1],""));
+        for(Entry e:saved)if(category(e.w,e.h)==code && !isBuiltIn(e.w,e.h))result.add(e);
+        return result;
+    }
     static int gcd(int a, int b) { while (b != 0) { int t = a % b; a = b; b = t; } return a; }
 
     /** Error text, or null if w:h is acceptable. Uses long arithmetic so nothing can overflow. */

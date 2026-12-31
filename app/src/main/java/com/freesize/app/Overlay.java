@@ -36,7 +36,7 @@ class Overlay {
             @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
                 View child = getChildAt(0);
                 MenuAnchor anchor = ((HostActivity)c).menuAnchor;
-                int gap = Ui.dp(c, 14);
+                int gap = Ui.dp(c, Ui.PAD_PANEL);
                 int w = child.getMeasuredWidth(), h = child.getMeasuredHeight();
                 int x = anchor.left(r-l, w, gap), y = anchor.top(b-t, h, gap);
                 child.layout(x, y, x+w, y+h);
@@ -56,7 +56,7 @@ class Overlay {
 
         header = new LinearLayout(c);
         header.setOrientation(LinearLayout.VERTICAL);
-        header.setPadding(pad, pad, pad, Ui.dp(c, 4));
+        header.setPadding(pad,pad,pad,Ui.dp(c,Ui.GAP));
         panel.addView(header, new LinearLayout.LayoutParams(-1, -2));
 
         scroll = new ScrollView(c);
@@ -70,7 +70,7 @@ class Overlay {
         panel.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
 
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2);
-        int m = Ui.dp(c, 14);
+        int m = Ui.dp(c, Ui.PAD_PANEL);
         lp.setMargins(m, m, m, m);
         view.addView(panel, lp);
     }

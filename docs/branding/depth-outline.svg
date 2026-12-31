@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="256" height="256" role="img" aria-label="FreeSize precise outline concept">
+  <rect width="108" height="108" rx="24" fill="#172337"/>
+  <rect x="36" y="23" width="54" height="47" rx="7" fill="#253852" stroke="#7399C2" stroke-width="2.2"/>
+  <rect x="19" y="40" width="54" height="47" rx="7" fill="#3D638C" stroke="#C5E0F8" stroke-width="2.2"/>
+  <path d="M13 52V34H31M62 93H81V74" fill="none" stroke="#EFF8FF" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M82 37V29H74" fill="none" stroke="#88AED3" stroke-width="1.8" stroke-linecap="round"/>
+</svg>

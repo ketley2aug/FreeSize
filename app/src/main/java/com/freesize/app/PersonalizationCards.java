@@ -20,29 +20,22 @@ final class PersonalizationCards {
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
 
-        // static preview: sample text behind a glass panel at the pending opacity (no blur involved)
-        final LinearLayout previewHost = new LinearLayout(a);
+        // One compact opacity preview, no nested permanent outlines or oversized filler controls.
+        final LinearLayout previewHost=new LinearLayout(a);
         previewHost.setOrientation(LinearLayout.VERTICAL);
-        previewHost.setBackgroundColor(0xFF3A4252);
-        previewHost.setPadding(Ui.dp(a, 12), Ui.dp(a, 10), Ui.dp(a, 12), Ui.dp(a, 10));
-        TextView behind = Ui.text(a, Ui.T_SMALL, 0xFFE8EEFF, false);
-        behind.setText("Bright sample text behind the panel shows how see-through it is.");
-        previewHost.addView(behind, Ui.fill());
-        final LinearLayout sample = new LinearLayout(a);
-        sample.setOrientation(LinearLayout.VERTICAL);
-        sample.setPadding(Ui.dp(a, 10), Ui.dp(a, 8), Ui.dp(a, 10), Ui.dp(a, 8));
-        TextView st = Ui.text(a, Ui.T_BODY, Ui.TEXT, true);
-        st.setText("Panel preview");
-        sample.addView(st);
-        sample.addView(Ui.button(a, "Button", 0, false), Ui.fill());
-        Ui.Toggle tg = new Ui.Toggle(a, "Toggle", null);
-        tg.set(true);
-        sample.addView(tg, Ui.fill());
-        sample.setBackground(Ui.glass(a, Ui.R_CARD, Appearance.opacity));
-        LinearLayout.LayoutParams slp = Ui.fill();
-        slp.topMargin = Ui.dp(a, 6);
-        previewHost.addView(sample, slp);
-
+        previewHost.setBackground(Ui.shape(a,Ui.R_CARD,0xFF4B566B,0,0));
+        previewHost.setPadding(Ui.dp(a,Ui.GAP),Ui.dp(a,Ui.GAP),Ui.dp(a,Ui.GAP),Ui.dp(a,Ui.GAP));
+        TextView behind=Ui.note(a,"Opacity preview");
+        behind.setTextColor(0xFFF3F6FA);previewHost.addView(behind,Ui.fillGap(a));
+        final LinearLayout sample=new LinearLayout(a);
+        sample.setGravity(Gravity.CENTER_VERTICAL);
+        sample.setPadding(Ui.dp(a,Ui.GAP),Ui.dp(a,Ui.GAP),Ui.dp(a,Ui.GAP),Ui.dp(a,Ui.GAP));
+        View example=Ui.button(a,"Sample button",0,false);
+        example.setFocusable(false);example.setClickable(false);
+        Ui.Toggle tg=new Ui.Toggle(a,"Sample toggle",null);tg.set(true);tg.setFocusable(false);tg.setClickable(false);
+        sample.addView(example,Ui.cell(a,0,2,-2));sample.addView(tg,Ui.cell(a,1,2,Ui.roleHeight(a,Ui.H_BUTTON,Ui.T_BODY)));
+        sample.setBackground(Ui.glass(a,Ui.R_CARD,Appearance.opacity));
+        previewHost.addView(sample,Ui.fill());
         final Ui.SliderRow op = new Ui.SliderRow(a, "Panel opacity", 85, 100).unit("%");
         op.setValue(Appearance.opacity);
         op.listen(new Ui.Slider.Listener() {
@@ -105,10 +98,10 @@ final class PersonalizationCards {
             final int idx = i;
             View c = Ui.chip(a, labels[i]);
             c.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { pick.pick(idx); } });
-            row.addView(c, Ui.weight(a, 1f, 2));
+            row.addView(c,Ui.cell(a,i%perRow,perRow,-2));
             out.add(c);
         }
-        if (row != null) for (int k = labels.length % perRow; k != 0 && k < perRow; k++) row.addView(new View(a), Ui.weight(a, 1f, 2));
+        if (row != null) for (int k = labels.length % perRow; k != 0 && k < perRow; k++) row.addView(new View(a),Ui.cell(a,k,perRow,-2));
         return out;
     }
 
@@ -134,7 +127,7 @@ final class PersonalizationCards {
         for (int i = 0; i < rs.length; i++) rl[i] = rs[i][0] == 0 ? "Match Screen" : rs[i][0] + ":" + rs[i][1];
         final List<View> ratioChips = chips(a, box, rl, new Pick() {
             @Override public void pick(int i) { p(a).edit().putInt("g.def.rw", rs[i][0]).putInt("g.def.rh", rs[i][1]).apply(); sync.run(); }
-        }, 7);
+        }, 4);
 
         // position
         box.addView(Ui.section(a, "Position"));

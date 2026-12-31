@@ -119,17 +119,15 @@ public class MainActivity extends BaseActivity {
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setBackground(Ui.glass(this, Ui.R_PANEL));
         int pad = Ui.dp(this, Ui.PAD_PANEL);
-        panel.setPadding(pad, pad, pad, Ui.dp(this, 6));
+        panel.setPadding(pad,pad,pad,pad);
         panel.setClipToOutline(true);
 
         // ---- header: title, search, settings (all inside the centred panel) ----
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.ic_launcher);
-        top.addView(mark,new LinearLayout.LayoutParams(Ui.dp(this,34),Ui.dp(this,34)));
         TextView brand = Ui.text(this, Ui.T_TITLE, Ui.TEXT, true);
         brand.setText("FreeSize");
-        brand.setPadding(Ui.dp(this, 4), 0, Ui.dp(this, 16), 0);
+        brand.setPadding(0,0,Ui.dp(this,Ui.GAP_SECTION),0);
         top.addView(brand, new LinearLayout.LayoutParams(-2, -2));
         LinearLayout tabs=new LinearLayout(this);tabs.setGravity(Gravity.CENTER_VERTICAL);
         String[] tabNames = {"All Apps", "Favourites", "Recent"};
@@ -140,8 +138,8 @@ public class MainActivity extends BaseActivity {
                 @Override public void onClick(View v) { selectTab(idx); }
             });
             tabViews[t] = chip;
-            LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, Ui.dp(this, 32));
-            tl.rightMargin = Ui.dp(this, 4);
+            LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, Ui.roleHeight(this,DesignTokens.CHIP_HEIGHT,Ui.T_SMALL));
+            tl.rightMargin = Ui.dp(this,Ui.GAP);
             tabs.addView(chip, tl);
         }
         tabViews[0].setSelected(true);
@@ -151,8 +149,9 @@ public class MainActivity extends BaseActivity {
         clearRecent.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { confirmClearRecent(); }
         });
-        tabs.addView(clearRecent, new LinearLayout.LayoutParams(-2, Ui.dp(this, 32)));
-        top.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+        tabs.addView(clearRecent, new LinearLayout.LayoutParams(-2, Ui.roleHeight(this,DesignTokens.CHIP_HEIGHT,Ui.T_SMALL)));
+        top.addView(tabs);
+        top.addView(new View(this), new LinearLayout.LayoutParams(0,1,1f));
         search = new EditText(this);
         search.setHint("Search apps");
         search.setHintTextColor(Ui.TEXT2);
@@ -162,13 +161,13 @@ public class MainActivity extends BaseActivity {
         search.setCompoundDrawablesRelativeWithIntrinsicBounds(tinted(R.drawable.ic_search), null, null, null);
         search.setCompoundDrawablePadding(Ui.dp(this, 8));
         search.setPadding(Ui.dp(this, 12), 0, Ui.dp(this, 12), 0);
-        search.setBackground(Ui.control(this, Ui.H_BUTTON / 2, false, Ui.FILL));
+        search.setBackground(Ui.control(this, Ui.R_CONTROL, false, Ui.FILL));
         search.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
             @Override public void afterTextChanged(Editable s) { filter(); }
         });
-        top.addView(search, new LinearLayout.LayoutParams(0, Ui.dp(this, Ui.H_BUTTON), 2f));
+        top.addView(search,new LinearLayout.LayoutParams(Ui.dp(this,DesignTokens.LIBRARY_SEARCH),Ui.dp(this,Ui.H_BUTTON)));
         View settings = Ui.iconButton(this, R.drawable.ic_settings);
         settings.setContentDescription("Settings");
         settings.setOnClickListener(new View.OnClickListener() {
@@ -177,18 +176,18 @@ public class MainActivity extends BaseActivity {
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(Ui.dp(this, Ui.H_BUTTON), Ui.dp(this, Ui.H_BUTTON));
         slp.leftMargin = Ui.dp(this, 8);
         top.addView(settings, slp);
-        panel.addView(top, Ui.fill());
-        android.widget.HorizontalScrollView tabsScroll=new android.widget.HorizontalScrollView(this);
-        tabsScroll.setHorizontalScrollBarEnabled(false);tabsScroll.setFillViewport(true);
-        tabsScroll.addView(tabs,new android.widget.FrameLayout.LayoutParams(-2,-2));
-        panel.addView(tabsScroll,Ui.fillGap(this));
-        // The add-app picker remains unchanged; named workspaces belong to the main library.
+        panel.addView(top,Ui.fillGap(this));
+        // Preserve 2.1's inline navigation. Narrow viewports get a separate scrollable tab row.
+        android.widget.HorizontalScrollView narrowTabs=new android.widget.HorizontalScrollView(this);
+        narrowTabs.setHorizontalScrollBarEnabled(false);
+        narrowTabs.setVisibility(View.GONE);
+        panel.addView(narrowTabs,Ui.fillGap(this));
         if (!getIntent().getBooleanExtra("pick", false)) {
-            tabs.addView(new View(this),new LinearLayout.LayoutParams(0,1,1f));
-            View saved = Ui.chip(this, "Saved Workspaces");
-            saved.setOnClickListener(v -> SavedWorkspacePanel.show(this, null, this::openSavedWorkspace));
-            tabs.addView(saved);
-
+            LinearLayout savedRow=new LinearLayout(this);
+            View saved=Ui.chip(this,"Saved Workspaces");
+            saved.setOnClickListener(v->SavedWorkspacePanel.show(this,null,this::openSavedWorkspace));
+            savedRow.addView(saved,new LinearLayout.LayoutParams(-2,-2));
+            panel.addView(savedRow,Ui.fillGap(this));
         }
 
         // ---- Shizuku problem banner (slim, only when there is a problem) ----
@@ -216,8 +215,11 @@ public class MainActivity extends BaseActivity {
         gridBox.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(gridBox, new FrameLayout.LayoutParams(-1, -2));
         LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(-1, 0, 1f);
-        glp.topMargin = Ui.dp(this, 6);
+        glp.topMargin = Ui.dp(this, Ui.GAP);
         panel.addView(scroll, glp);
+        scroll.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
+            if(r-l!=or-ol||b-t!=ob-ot)scroll.post(()->buildGrid(true,true));
+        });
 
         root.addView(panel, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
         // Centred panel at ~84% of the available display in both directions; recomputed on any size change.
@@ -226,7 +228,17 @@ public class MainActivity extends BaseActivity {
                 int aw = r - l - root.getPaddingLeft() - root.getPaddingRight();
                 int ah = b - t - root.getPaddingTop() - root.getPaddingBottom();
                 if (aw <= 0 || ah <= 0) return;
-                int pw = Math.min(Math.round(aw * 0.94f),Ui.dp(MainActivity.this,1200)), ph = Math.round(ah * 0.88f);
+                int pw=Math.min(Math.round(aw*DesignTokens.LIBRARY_FRACTION),Ui.dp(MainActivity.this,1280));
+                int ph=Math.round(ah*DesignTokens.LIBRARY_FRACTION);
+                boolean narrow=pw<Ui.dp(MainActivity.this,760);
+                if(narrow && tabs.getParent()==top){
+                    top.removeView(tabs);narrowTabs.addView(tabs,new FrameLayout.LayoutParams(-2,-2));narrowTabs.setVisibility(View.VISIBLE);
+                }else if(!narrow && tabs.getParent()==narrowTabs){
+                    narrowTabs.removeView(tabs);narrowTabs.setVisibility(View.GONE);top.addView(tabs,1);
+                }
+                LinearLayout.LayoutParams sp=(LinearLayout.LayoutParams)search.getLayoutParams();
+                int searchW=narrow?Math.min(Ui.dp(MainActivity.this,DesignTokens.LIBRARY_SEARCH),Math.max(Ui.dp(MainActivity.this,68),pw-Ui.dp(MainActivity.this,220))):Ui.dp(MainActivity.this,DesignTokens.LIBRARY_SEARCH);
+                if(sp.width!=searchW){sp.width=searchW;search.setLayoutParams(sp);}
                 FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) panel.getLayoutParams();
                 if (lp.width != pw || lp.height != ph) {
                     lp.width = pw;
@@ -559,14 +571,13 @@ public class MainActivity extends BaseActivity {
         View f = getCurrentFocus();
         final Object focusKey = f != null && f.getTag() instanceof String && gridBox.indexOfChild((View) f.getParent()) >= 0 ? f.getTag() : null;
         float d = getResources().getDisplayMetrics().density;
-        int gridW = panelW - 2 * Ui.dp(this, Ui.PAD_PANEL);
-        int newCols = Math.min(11,Math.max(1, (int) (gridW / (90 * d))));
-        int headerH = Ui.dp(this, Ui.H_BUTTON) + Ui.dp(this, 2 * Ui.PAD_PANEL) + Ui.dp(this, 12);
-        headerH += Ui.dp(this, 40);
-        int gridH = Math.max(Ui.dp(this, 200), panelH - headerH);
-        int newH = Math.max(Ui.dp(this, 84), Math.min(Ui.dp(this, 128), gridH / TARGET_ROWS));
-        int newW = gridW / newCols;
-        int newIcon = Math.min(Math.min(Math.round(newW * 0.56f), Math.round(newH * 0.52f)), Ui.dp(this, 60));
+        int gridW=scroll.getWidth()>0?scroll.getWidth():panelW-2*Ui.dp(this,Ui.PAD_PANEL);
+        int newCols=DesignTokens.libraryColumns(gridW,d);
+        int gridH=scroll.getHeight()>0?scroll.getHeight():Math.max(Ui.dp(this,200),panelH-Ui.dp(this,132));
+        int newH=Math.max(Ui.dp(this,90),Math.min(Ui.dp(this,128),gridH/TARGET_ROWS));
+        int newW=gridW/newCols;
+        int labelRoom=Ui.roleHeight(this,36,Ui.T_SMALL);
+        int newIcon=Math.max(Ui.dp(this,18),Math.min(Math.min(Math.round(newW*.56f),newH-labelRoom),Ui.dp(this,60)));
         boolean relayout = sizeChanged || newCols != cols || newH != cellH || newW != cellW;
         cols = newCols;
         cellW = newW;
@@ -603,8 +614,8 @@ public class MainActivity extends BaseActivity {
         LinearLayout item = new LinearLayout(this);
         item.setOrientation(LinearLayout.VERTICAL);
         item.setGravity(Gravity.CENTER_HORIZONTAL);
-        item.setPadding(Ui.dp(this, 3), Ui.dp(this, 7), Ui.dp(this, 3), Ui.dp(this, 3));
-        item.setBackground(Ui.control(this, Ui.R_TILE, false, 0x08FFFFFF)); // transparent idle; subtle hover; white focus ring
+        item.setPadding(Ui.dp(this,4),Ui.dp(this,4),Ui.dp(this,4),Ui.dp(this,4));
+        item.setBackground(Ui.control(this, Ui.R_TILE, false, 0)); // transparent idle; subtle hover; white focus ring
         item.setTag(app.component);
         item.setFocusable(true);
         item.setClickable(true);
@@ -624,7 +635,7 @@ public class MainActivity extends BaseActivity {
         label.setGravity(Gravity.CENTER_HORIZONTAL);
         label.setMaxLines(2);
         label.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        label.setPadding(0, Ui.dp(this, 5), 0, 0);
+        label.setPadding(0,Ui.dp(this,4),0,0);
         item.addView(label, new LinearLayout.LayoutParams(-1, -2));
         item.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { open(app); }

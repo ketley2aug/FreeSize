@@ -10,7 +10,7 @@ final class QuickAdjust {
     static LinearLayout root(HostActivity host,String title){
         LinearLayout root=new LinearLayout(host);root.setOrientation(LinearLayout.VERTICAL);
         root.setBackground(Ui.glass(host,Ui.R_PANEL));
-        int p=Ui.dp(host,14);root.setPadding(p,p,p,p);
+        int p=Ui.dp(host,Ui.PAD_PANEL);root.setPadding(p,p,p,p);
         root.addView(Ui.title(host,title),Ui.fillGap(host));return root;
     }
     static void show(HostActivity host,Dialog d,LinearLayout root,int width){
@@ -34,14 +34,14 @@ final class QuickAdjust {
             }
         });
         root.addView(size,Ui.fill());
-        View close=Ui.button(host,"Done",0,false);close.setOnClickListener(v->d.dismiss());root.addView(close,Ui.fillGap(host));
+        View close=Ui.button(host,"Done",0,false);close.setOnClickListener(v->d.dismiss());root.addView(close,Ui.fill());
         show(host,d,root,340);
     }
     static void scaling(HostActivity host){
         Dialog d=new Dialog(host,R.style.FreeSizeDialog);
         LinearLayout root=root(host,"Content scaling");
         root.addView(new ScaleSelector(host),Ui.fill());
-        View close=Ui.button(host,"Done",0,false);close.setOnClickListener(v->d.dismiss());root.addView(close,Ui.fillGap(host));
+        View close=Ui.button(host,"Done",0,false);close.setOnClickListener(v->d.dismiss());root.addView(close,Ui.fill());
         show(host,d,root,430);
     }
     static final class ScaleSelector extends LinearLayout {

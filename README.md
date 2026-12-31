@@ -1,4 +1,8 @@
-# FreeSize 2.1.0
+# FreeSize
+
+<img src="docs/branding/freesize-icon.png" alt="FreeSize spatial depth icon" width="96" height="96">
+
+**Stable release: 2.1.0. Development branch: 2.2 Test.** The 2.2 candidate is installed separately; see the [2.2 testing guide](docs/v2.2-TEST.md) and [design system](docs/v2.2-DESIGN-SYSTEM.md). The instructions below describe the stable release unless otherwise noted.
 
 FreeSize lets you arrange up to three Android apps on a black, two-dimensional workspace in XR glasses. Each app runs on its own virtual display. FreeSize measures the usable viewport, accounts for system insets and follows display changes. Your canvas can extend beyond the visible screen in both directions.
 

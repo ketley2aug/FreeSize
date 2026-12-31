@@ -14,7 +14,7 @@ final class WorkspaceDialog {
         LinearLayout box=new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setBackground(Ui.glass(a,Ui.R_PANEL));
-        int pad=Ui.dp(a,16);
+        int pad=Ui.dp(a,Ui.PAD_PANEL);
         box.setPadding(pad,pad,pad,pad);
         box.addView(Ui.title(a,title));
         LinearLayout body=new LinearLayout(a);
@@ -30,10 +30,11 @@ final class WorkspaceDialog {
                 final int index=j;
                 View button=Ui.button(a,labels[j],0,j==danger);
                 button.setOnClickListener(v->{d.dismiss();choice.pick(index);});
-                row.addView(button,Ui.weight(a,1,3));
+                row.addView(button,Ui.cell(a,j-i,cols,-2));
             }
+            for(int j=Math.min(cols,labels.length-i);j<cols;j++)row.addView(new View(a),Ui.cell(a,j,cols,-2));
             LinearLayout.LayoutParams lp=Ui.fill();
-            lp.topMargin=Ui.dp(a,6);
+            lp.topMargin=Ui.dp(a,Ui.GAP);
             body.addView(row,lp);
         }
         d.setContentView(box);

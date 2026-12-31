@@ -100,12 +100,9 @@ public class HostActivity extends BaseActivity {
     private CustomRatioPanel ratioPanel;
     private ScalingPanel scalingPanel;
     private PresetPanel presetPanel;
-    private Slot chromeHover, chromeTouch, chromePopup, chromeDrag;
-    private GeometrySnapshot undoBefore, undoAfter;
+    private Slot chromeHover, chromeTouch, chromePopup, chromeDrag, manualChrome;
     private final android.graphics.RectF swapGhost=new android.graphics.RectF();
-    private Slot undoSlot, swapSource, swapTarget;
-    private float dragPosX, dragPosY;
-    private Slot[] swapUndoOrder;
+    private Slot swapSource, swapTarget;
     private float dragStartX, dragStartY;
     private boolean chromeMoved;
     private boolean reloadSettings;
@@ -317,7 +314,7 @@ public class HostActivity extends BaseActivity {
             stopPan();
             cancelInput();
             cancelChromeDrag();
-            if(chromePopup==null)clearChromeHover();
+            if(chromePopup==null){hideManualToolbar();clearChromeHover();}
         }
     }
 
@@ -592,6 +589,7 @@ public class HostActivity extends BaseActivity {
             if(chromeHover==this)chromeHover=null;
             if(chromeTouch==this)chromeTouch=null;
             if(chromePopup==this)chromePopup=null;
+            if(manualChrome==this)manualChrome=null;
             if(chromeDrag==this){chromeDrag=null;moving=null;swapGhost.setEmpty();}
             if(endpoint!=null)worker.execute(()->{
                 try{endpoint.releaseDisplay();}catch(RemoteException e){Diag.err("release",e);}
@@ -601,6 +599,7 @@ public class HostActivity extends BaseActivity {
 
     private void select(Slot s){
         if(active==s)return;
+        hideManualToolbar();
         if(active!=null)cancelInput();
         if(menu!=null)menu.cancelPending();
         if(scalingPanel!=null)scalingPanel.cancelPending();
@@ -688,7 +687,7 @@ public class HostActivity extends BaseActivity {
         }
         stopPan();
         cancelChromeDrag();clearChromeHover();
-        undoBefore=undoAfter=null;undoSlot=null;
+        hideManualToolbar();
         if(workspaceDock!=null)workspaceDock.hide();
         cancelInput();
         if(menu!=null){menu.cancelPending();dismissMenus();}
@@ -933,11 +932,13 @@ public class HostActivity extends BaseActivity {
         int preference=Prefs.safeInt(prefs,WindowChromeGeometry.PREF,WindowChromeGeometry.AUTO);
         for(Slot slot:slots){
             WindowToolbar bar=slot.toolbar;
+            boolean manual=slot==manualChrome;
             boolean visible=(!suppress || slot==chromeDrag) && bar.anchor!=null &&
-                    WindowChromeGeometry.visible(preference,slot==active,
-                            slot==chromeHover || slot==chromeTouch || slot==chromePopup,slot==chromeDrag);
+                    (manual || WindowChromeGeometry.visible(preference,slot==active,
+                            slot==chromeHover || slot==chromeTouch || slot==chromePopup,slot==chromeDrag));
             bar.setVisibility(visible?View.VISIBLE:View.GONE);
-            if(visible)bar.update(slot==maximized,canUndoMove(slot),bar.anchor.width<bar.normalWidth(),borderOverride(slot));
+            if(visible)bar.update(slot==maximized,bar.anchor.width<bar.normalWidth(),borderOverride(slot));
+            bar.manualMode(visible&&manual);
         }
     }
 
@@ -999,6 +1000,7 @@ public class HostActivity extends BaseActivity {
 
     private void toolbarAction(Slot slot,int action){
         if(!slots.contains(slot) || slot.closed || chromeSuppressed())return;
+        hideManualToolbar();
         stopPan();
         select(slot);
         if(action==WindowToolbar.BACK){sendBack();return;}
@@ -1011,42 +1013,7 @@ public class HostActivity extends BaseActivity {
         if(action==WindowToolbar.SIZE){anchorWindow();QuickAdjust.size(this);return;}
         if(action==WindowToolbar.SCALE){anchorWindow();QuickAdjust.scaling(this);return;}
         if(action==WindowToolbar.BORDER){cycleBorder(slot);return;}
-        if(action==WindowToolbar.UNDO){undoMove(slot);return;}
         if(action==WindowToolbar.SETTINGS)showMenu("window toolbar");
-    }
-
-    /** Capture only geometry, not any application's data or preferences. */
-    private final class GeometrySnapshot {
-        final Slot[] order=slots.toArray(new Slot[0]);
-        final int[] rects=new int[order.length*4];
-        final int layout=mode, px=canvas.panX, py=canvas.panY;
-        GeometrySnapshot(){
-            for(int i=0;i<order.length;i++){
-                Workspace.Box b=order[i].box;
-                rects[i*4]=b.x;rects[i*4+1]=b.y;rects[i*4+2]=b.w;rects[i*4+3]=b.h;
-            }
-        }
-        boolean sameOrder(){
-            if(slots.size()!=order.length)return false;
-            for(int i=0;i<order.length;i++)if(order[i]!=slots.get(i))return false;
-            return true;
-        }
-        boolean matches(){
-            if(layout!=mode || !sameOrder() || fit || maximized!=null)return false;
-            for(int i=0;i<order.length;i++){
-                Workspace.Box b=order[i].box;
-                if(order[i]!=slots.get(i) || b.x!=rects[i*4] || b.y!=rects[i*4+1]
-                        || b.w!=rects[i*4+2] || b.h!=rects[i*4+3])return false;
-            }
-            return true;
-        }
-        void restore(){
-            mode=layout;
-            for(int i=0;i<order.length;i++){
-                order[i].box.x=rects[i*4];order[i].box.y=rects[i*4+1];
-            }
-            canvas.panX=px;canvas.panY=py;
-        }
     }
 
     private int borderOverride(Slot slot) { return Prefs.safeInt(prefs,slot.id+"/border",WindowPlacement.DEFAULT); }
@@ -1057,20 +1024,6 @@ public class HostActivity extends BaseActivity {
         bars.invalidate();refreshWindowChrome();
         Toast.makeText(this,"Window border: "+WindowPlacement.overrideName(next),Toast.LENGTH_SHORT).show();
     }
-    private boolean canUndoMove(Slot slot){
-        return undoSlot==slot && undoAfter!=null && undoAfter.matches() && !workspaceLocked();
-    }
-    private void undoMove(Slot slot){
-        if(!canUndoMove(slot))return;
-        GeometrySnapshot old=undoBefore;
-        if(swapUndoOrder!=null){
-            slots.clear();java.util.Collections.addAll(slots,swapUndoOrder);
-        }else if(slots.size()==1){
-            posX=dragPosX;posY=dragPosY;Prefs.setPos(prefs,component,posX,posY);
-        }
-        swapUndoOrder=null;undoBefore=undoAfter=null;undoSlot=null;
-        applySize();pan(old.px,old.py);save();
-    }
     private void cancelChromeDrag(){
         if(chromeDrag==null)return;
         chromeDrag=null;moving=null;swapTarget=null;swapGhost.setEmpty();
@@ -1078,7 +1031,7 @@ public class HostActivity extends BaseActivity {
     }
     private void beginReposition(Slot slot){
         if(workspaceLocked()){Toast.makeText(this,"Unlock window positions in Workspace settings first.",Toast.LENGTH_SHORT).show();return;}
-        dismissMenus();stopPan();select(slot);cancelInput();
+        hideManualToolbar();dismissMenus();stopPan();select(slot);cancelInput();
         if(maximized!=null || slots.size()==1){fit=false;maximized=null;paint();}
         editing=true;swapSource=slot;swapTarget=null;
         refreshWindowChrome();bars.invalidate();
@@ -1102,23 +1055,16 @@ public class HostActivity extends BaseActivity {
     }
     private void swap(Slot source,Slot target){
         if(source==null || target==null || source==target || workspaceLocked())return;
-        GeometrySnapshot before=new GeometrySnapshot();
-        Slot[] order=slots.toArray(new Slot[0]);
         if(!Workspace.swapSlots(slots,source,target))return;
         finishReposition();applySize();save();
-        swapUndoOrder=order;undoSlot=source;undoBefore=before;undoAfter=new GeometrySnapshot();
-        refreshWindowChrome();
+        hideManualToolbar();refreshWindowChrome();
     }
     private void singleDrop(float dx,float dy){
-        GeometrySnapshot before=new GeometrySnapshot();
-        float oldX=posX,oldY=posY;
         int freeX=availableWidth()-active.box.w,freeY=availableHeight()-active.box.h;
         float nx=freeX>0?Workspace.dragPosition(posX+dx/freeX,prefs.getBoolean("ws.snap",true)):posX;
         float ny=freeY>0?Workspace.dragPosition(posY+dy/freeY,prefs.getBoolean("ws.snap",true)):posY;
         finishReposition();setPosition(nx,ny,true);
-        dragPosX=oldX;dragPosY=oldY;swapUndoOrder=null;
-        undoSlot=active;undoBefore=before;undoAfter=new GeometrySnapshot();
-        refreshWindowChrome();
+        hideManualToolbar();refreshWindowChrome();
     }
     private boolean dragFromToolbar(Slot slot,MotionEvent e){
         if(workspaceLocked())return false;
@@ -1147,7 +1093,7 @@ public class HostActivity extends BaseActivity {
             if(slots.size()==1){singleDrop(dx,dy);return true;}
             Slot target=slotAt(e.getRawX(),e.getRawY());
             if(target!=null && target!=slot)swap(slot,target);
-            else {swapTarget=null;swapGhost.setEmpty();refreshWindowChrome();bars.invalidate();}
+            else {hideManualToolbar();swapTarget=null;swapGhost.setEmpty();refreshWindowChrome();bars.invalidate();}
             return true;
         }
         return true;
@@ -1350,9 +1296,39 @@ public class HostActivity extends BaseActivity {
             dismissMenus();select(slots.get(i));snap();showMenu("selector");
         });
     }
+    /** Manual reveal is explicit and temporary: independent of hover and visibility preference. */
+    void openWindowToolbar(){
+        if(active==null)return;
+        dismissMenus();cancelInput();stopPan();finishReposition();
+        if(workspaceDock!=null)workspaceDock.hide();
+        if(active.toolbar.anchor==null){snap();save();}
+        if(active.toolbar.anchor==null){
+            anchorWindow();active.toolbar.update(active==maximized,true,borderOverride(active));
+            active.toolbar.showFallback(this);return;
+        }
+        manualChrome=active;refreshWindowChrome();
+        final Slot target=active;
+        target.toolbar.focusManual();
+        stage.postDelayed(()->{if(manualChrome==target)target.toolbar.focusManual();},Ui.ANIM_OUT+20);
+    }
+    private void hideManualToolbar(){
+        if(manualChrome==null)return;
+        Slot old=manualChrome;manualChrome=null;
+        old.toolbar.manualMode(false);refreshWindowChrome();
+    }
+    private boolean manualOwnsNavigation(int key){
+        if(manualChrome==null)return false;
+        switch(key){
+            case KeyEvent.KEYCODE_DPAD_UP:case KeyEvent.KEYCODE_DPAD_DOWN:
+            case KeyEvent.KEYCODE_DPAD_LEFT:case KeyEvent.KEYCODE_DPAD_RIGHT:
+            case KeyEvent.KEYCODE_DPAD_CENTER:case KeyEvent.KEYCODE_ENTER:
+            case KeyEvent.KEYCODE_NUMPAD_ENTER:case KeyEvent.KEYCODE_TAB:return true;
+            default:return false;
+        }
+    }
     // An explicit entry point for D-pad users and devices without mouse hover.
     void openWorkspaceDock() {
-        dismissMenus();
+        hideManualToolbar();dismissMenus();
         cancelInput();
         stopPan();
         if (workspaceDock != null) { workspaceDock.showForKeyboard(); refreshWindowChrome(); }
@@ -1470,13 +1446,12 @@ public class HostActivity extends BaseActivity {
         });
     }
     void additionalSettings(){
-        WorkspaceDialog.show(this,"Additional Settings",new String[]{"Window presets","Menu shortcuts","Window toolbar visibility","Workspace Dock","Global Settings","Back"},-1,i->{
+        WorkspaceDialog.show(this,"Additional Settings",new String[]{"Window presets","Menu shortcuts","Window toolbar visibility","Global Settings","Back"},-1,i->{
             switch(i){
                 case 0:openPresetPanel();break;
                 case 1:openShortcutPanel();break;
                 case 2:chooseToolbarMode();break;
-                case 3:openWorkspaceDock();break;
-                case 4:dismissMenus();cancelInput();reloadSettings=true;startActivity(new Intent(this,SettingsActivity.class));break;
+                case 3:dismissMenus();cancelInput();reloadSettings=true;startActivity(new Intent(this,SettingsActivity.class));break;
                 default:backToPanel();break;
             }
         });
@@ -1777,6 +1752,11 @@ public class HostActivity extends BaseActivity {
         if(ev.getActionMasked()==MotionEvent.ACTION_DOWN)stopPan();
         if (mouseShortcut(ev)) return true;
         if (workspaceDock != null) workspaceDock.outsidePress(ev);
+        if(manualChrome!=null && ev.getActionMasked()==MotionEvent.ACTION_DOWN && chromePopup==null){
+            stage.getLocationInWindow(chromeLocation);
+            WindowChromeGeometry.Anchor a=manualChrome.toolbar.anchor;
+            if(a==null || !a.contains(ev.getX()-chromeLocation[0],ev.getY()-chromeLocation[1]))hideManualToolbar();
+        }
         trackChromeTouch(ev);
         return super.dispatchTouchEvent(ev);
     }
@@ -1837,7 +1817,8 @@ public class HostActivity extends BaseActivity {
         if (event.getKeyCode() == KeyEvent.KEYCODE_BACK) return backKey(event);
         boolean menuOpen = anyMenu();
         int code=event.getKeyCode();
-        // Only an explicitly opened dock owns D-pad navigation; hover alone never changes app routing.
+        // Only explicit controls own D-pad navigation; hover alone never changes app routing.
+        if(!menuOpen && manualOwnsNavigation(code))return super.dispatchKeyEvent(event);
         if (!menuOpen && workspaceDock != null && workspaceDock.ownsNavigation(code))
             return super.dispatchKeyEvent(event);
         if(!menuOpen && slots.size()>1 && prefs.getBoolean("ws.cycle",false) &&
@@ -1872,6 +1853,7 @@ public class HostActivity extends BaseActivity {
         if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) {
             if (anyMenu()) backFromMenu();
             else if(workspaceDock!=null && workspaceDock.keyboardOpen())workspaceDock.hide();
+            else if(manualChrome!=null)hideManualToolbar();
             else if(editing){finishReposition();paint();} else sendBack();
         }
         return true; // repeats and release are consumed so Back never fires twice
@@ -1928,6 +1910,7 @@ public class HostActivity extends BaseActivity {
     }
 
     private void openAnchoredMenu(String source) {
+        hideManualToolbar();
         if (workspaceDock != null) workspaceDock.hide();
         stopPan();
         // A recognised corner press must continue swallowing events through UP.
@@ -2105,6 +2088,7 @@ public class HostActivity extends BaseActivity {
         if (SystemClock.uptimeMillis() - lastBackKeyAt < 400) return; // already handled as a key
         if (anyMenu()) backFromMenu();
         else if(workspaceDock!=null && workspaceDock.keyboardOpen())workspaceDock.hide();
+        else if(manualChrome!=null)hideManualToolbar();
         else if(editing){finishReposition();paint();} else sendBack();
     }
 

@@ -9,14 +9,14 @@ import android.widget.PopupMenu;
 
 /** Compact native window chrome; no permanent input interception. */
 final class WindowToolbar extends LinearLayout {
-    static final int MOVE=0, BACK=1, REPLACE=2, RESTART=3, SETTINGS=4, MAXIMIZE=5, UNDO=6, CLOSE=7,
-            RATIO=8, SIZE=9, SCALE=10, BORDER=11;
+    static final int MOVE=0, BACK=1, REPLACE=2, RESTART=3, SETTINGS=4, MAXIMIZE=5, CLOSE=6,
+            RATIO=7, SIZE=8, SCALE=9, BORDER=10;
     private static final int[] ICONS={R.drawable.ic_visual_move,R.drawable.ic_visual_arrow_left,
             R.drawable.ic_visual_replace,R.drawable.ic_visual_reload,R.drawable.ic_visual_sliders,
-            R.drawable.ic_visual_outward,R.drawable.ic_visual_undo,R.drawable.ic_visual_cross,
+            R.drawable.ic_visual_outward,R.drawable.ic_visual_cross,
             R.drawable.ic_v22_ratio,R.drawable.ic_v22_size,R.drawable.ic_v22_text,R.drawable.ic_v22_border};
     private static final String[] LABELS={"Reposition / Swap","Back","Switch app","Restart app",
-            "Window settings","Maximize","Undo window move","Close app","Aspect ratio","Window size",
+            "Window settings","Maximize","Close app","Aspect ratio","Window size",
             "Content scaling","Window border"};
     private static final int[] PRIMARY={MOVE,RATIO,SIZE,SCALE,BORDER,MAXIMIZE,REPLACE,RESTART,BACK,CLOSE};
     interface Listener {
@@ -29,14 +29,14 @@ final class WindowToolbar extends LinearLayout {
     private final Listener listener;
     private final int itemSize,outerPad,gap,separatorWidth;
     WindowChromeGeometry.Anchor anchor;
-    private boolean restore,undo,compact;
+    private boolean restore,compact,manual;
     private int border=-1;
     WindowToolbar(Context c,Listener listener){
         super(c);this.listener=listener;
         itemSize=Ui.dp(c,ChromeMetrics.WINDOW_ITEM);outerPad=Ui.dp(c,ChromeMetrics.WINDOW_PAD);
         gap=Ui.dp(c,ChromeMetrics.WINDOW_GAP);separatorWidth=Math.max(1,Ui.dp(c,ChromeMetrics.SEPARATOR));
         setOrientation(HORIZONTAL);setGravity(Gravity.CENTER);
-        setBackground(Ui.glass(c,15));setPadding(outerPad,outerPad,outerPad,outerPad);
+        setBackground(Ui.glass(c,Ui.R_PANEL));setPadding(outerPad,outerPad,outerPad,outerPad);
         setDescendantFocusability(FOCUS_BLOCK_DESCENDANTS);setVisibility(GONE);
         View divider=null;
         for(int i:PRIMARY){
@@ -59,8 +59,7 @@ final class WindowToolbar extends LinearLayout {
     int normalWidth(){return ChromeMetrics.width(PRIMARY.length+1,1,itemSize,outerPad,gap,separatorWidth);}
     int compactWidth(){return itemSize+outerPad*2;}
     int toolbarHeight(){return itemSize+outerPad*2;}
-    void update(boolean maximized,boolean canUndo,boolean small,int override){
-        undo=canUndo;
+    void update(boolean maximized,boolean small,int override){
         if(restore!=maximized){
             restore=maximized;
             Ui.changeIcon(buttons[MAXIMIZE],restore?R.drawable.ic_visual_collapse:ICONS[MAXIMIZE]);
@@ -79,6 +78,25 @@ final class WindowToolbar extends LinearLayout {
             LayoutParams lp=(LayoutParams)more.getLayoutParams();lp.leftMargin=compact?0:gap;more.setLayoutParams(lp);
         }
     }
+    void manualMode(boolean enabled){
+        if(manual==enabled)return;
+        manual=enabled;
+        if(!enabled){View f=findFocus();if(f!=null)f.clearFocus();}
+        setDescendantFocusability(enabled?FOCUS_AFTER_DESCENDANTS:FOCUS_BLOCK_DESCENDANTS);
+        for(int i:PRIMARY){buttons[i].setFocusable(enabled);buttons[i].setFocusableInTouchMode(enabled);}
+        more.setFocusable(enabled);more.setFocusableInTouchMode(enabled);
+    }
+    void focusManual(){
+        if(manual&&getVisibility()==VISIBLE&&findFocus()==null)(compact?more:buttons[PRIMARY[0]]).requestFocus();
+    }
+    /** Very small/clipped windows still get exactly the same actions without a hover target. */
+    void showFallback(android.app.Activity a){
+        String[] labels=new String[PRIMARY.length+1];
+        for(int i=0;i<PRIMARY.length;i++)labels[i]=label(PRIMARY[i]);
+        labels[PRIMARY.length]=label(SETTINGS);
+        WorkspaceDialog.show(a,"Window toolbar",labels,PRIMARY.length-1,
+            i->listener.action(i==PRIMARY.length?SETTINGS:PRIMARY[i]));
+    }
     private String label(int i){
         if(i==MAXIMIZE && restore)return "Restore window";
         if(i==BORDER)return "Window border · "+WindowPlacement.overrideName(border);
@@ -88,7 +106,6 @@ final class WindowToolbar extends LinearLayout {
         PopupMenu popup=new PopupMenu(getContext(),more);
         if(compact){int order=0;for(int i:PRIMARY)popup.getMenu().add(0,i,order++,label(i));}
         popup.getMenu().add(1,SETTINGS,20,label(SETTINGS));
-        if(undo)popup.getMenu().add(1,UNDO,21,label(UNDO));
         popup.setOnMenuItemClickListener(item->{listener.action(item.getItemId());return true;});
         popup.setOnDismissListener(menu->listener.popupVisibility(false));
         listener.popupVisibility(true);popup.show();
