@@ -38,10 +38,12 @@ sed -e "s#<manifest #<manifest package=\"com.freesize.app\" android:versionCode=
     -e 's#<queries>#<uses-sdk android:minSdkVersion="33" android:targetSdkVersion="35" />\n    <queries>#' \
     -e 's#${applicationId}#com.freesize.app#' $P/AndroidManifest.xml > $B/AndroidManifest.xml
 EXTRA=()
+if [[ "${GITHUB_REF:-}" == refs/heads/ci/v2.2* ]]; then export DEV_VARIANT=v22; fi
 if [ -n "${DEV_VARIANT:-}" ]; then
     # Milestone APKs coexist with each other and the official package.
     # Deliberate allowlist: no arbitrary package/label injection.
     case "$DEV_VARIANT" in
+        v22) PKG=com.freesize.dev.v22; LABEL="FreeSize 2.2 Test";;
         a) PKG=com.freesize.dev.a; LABEL="FreeSize 2.1-A";;
         b) PKG=com.freesize.dev.b; LABEL="FreeSize 2.1-B";;
         c) PKG=com.freesize.dev.c; LABEL="FreeSize 2.1-C";;
@@ -71,3 +73,9 @@ zipalign -f -p 4 $B/unaligned.apk $B/aligned.apk
 apksigner sign --ks "$KS" --ks-pass pass:android --out $B/FreeSize.apk $B/aligned.apk
 apksigner verify --print-certs $B/FreeSize.apk | grep 'SHA-256'
 ls -l $B/FreeSize.apk
+if [ "${DEV_VARIANT:-}" = v22 ]; then
+    aapt dump badging "$B/FreeSize.apk" | grep -F "package: name='com.freesize.dev.v22' versionCode='9' versionName='2.2.0'"
+    if apksigner verify --print-certs "$B/FreeSize.apk" | grep -Fiq '65639e5306e5dc2dad6b38cc8f85fb0fdabc28b06370435714826d0ee92c16c6'; then
+        echo 'Refusing official certificate for development package.' >&2; exit 1
+    fi
+fi

@@ -11,7 +11,7 @@ on:
         type: boolean
         default: false
       publish_release:
-        description: 'Publish FreeSize 2.1.0 from main after protected original signing'
+        description: 'Publish FreeSize 2.2.0 from main after protected original signing'
         type: boolean
         default: false
 permissions:
@@ -69,15 +69,18 @@ jobs:
           if [[ "$GITHUB_REF" == refs/heads/develop/v2.0 ]]; then export DEV_BUILD=1; fi
           KEYSTORE="$RUNNER_TEMP/ci.jks" bash tools/build.sh
           apksigner verify --verbose --print-certs .work/build/FreeSize.apk
-          if grep -q "versionName '2.1.0'" app/build.gradle; then
-            aapt dump badging .work/build/FreeSize.apk | tee .work/badging.txt
-            if [[ "$GITHUB_REF" != refs/heads/develop/v2.0 ]]; then
-              grep -F "package: name='com.freesize.app' versionCode='8' versionName='2.1.0'" .work/badging.txt
-            fi
-            bytes=$(wc -c < .work/build/FreeSize.apk)
-            echo "APK size: $bytes bytes"
-            test "$bytes" -lt 256000
+          aapt dump badging .work/build/FreeSize.apk | tee .work/badging.txt
+          if [[ "$GITHUB_REF" == refs/heads/ci/v2.2* ]]; then
+            EXPECTED_PACKAGE=com.freesize.dev.v22
+          elif [[ "$GITHUB_REF" == refs/heads/develop/v2.0 ]]; then
+            EXPECTED_PACKAGE=com.freesize.workspace
+          else
+            EXPECTED_PACKAGE=com.freesize.app
           fi
+          grep -F "package: name='$EXPECTED_PACKAGE' versionCode='9' versionName='2.2.0'" .work/badging.txt
+          bytes=$(wc -c < .work/build/FreeSize.apk)
+          echo "APK size: $bytes bytes"
+          test "$bytes" -lt 256000
           mkdir -p ci-output
           cp .work/build/FreeSize.apk ci-output/FreeSize-CI-TEST-ONLY.apk
           cp .work/build-inputs.txt ci-output/
@@ -93,6 +96,7 @@ jobs:
       - name: Stage unsigned release input
         if: github.event_name == 'workflow_dispatch' && inputs.original_signing
         run: |
+          grep -F "package: name='com.freesize.app' versionCode='9' versionName='2.2.0'" .work/badging.txt
           mkdir release-input
           cp .work/build/aligned.apk release-input/FreeSize-unsigned.apk
           cp LICENSE THIRD_PARTY_NOTICES.md .work/build-inputs.txt release-input/
@@ -118,12 +122,13 @@ jobs:
       - name: Install signing tool
         run: |
           sudo apt-get update
-          sudo apt-get install -y apksigner
+          sudo apt-get install -y apksigner aapt
       - name: Verify input
         run: |
           cd release-input
           sha256sum -c SHA256SUMS.txt
           test "$(head -n 1 build-inputs.txt)" = "$GITHUB_SHA"
+          aapt dump badging FreeSize-unsigned.apk | grep -F "package: name='com.freesize.app' versionCode='9' versionName='2.2.0'"
       - name: Sign with environment-only original key
         env:
           ORIGINAL_KEY: ${{ secrets.FREESIZE_OFFICIAL_KEYSTORE_B64 }}
@@ -170,15 +175,15 @@ jobs:
           sha256sum -c SHA256SUMS.txt
           test "$(head -n 1 build-inputs.txt)" = "$GITHUB_SHA"
           aapt dump badging FreeSize-original-signed.apk | tee badging.txt
-          grep -F "package: name='com.freesize.app' versionCode='8' versionName='2.1.0'" badging.txt
+          grep -F "package: name='com.freesize.app' versionCode='9' versionName='2.2.0'" badging.txt
           apksigner verify --verbose --print-certs FreeSize-original-signed.apk | tee signature.txt
           grep -Fx 'Signer #1 certificate SHA-256 digest: 65639e5306e5dc2dad6b38cc8f85fb0fdabc28b06370435714826d0ee92c16c6' signature.txt
           test "$(wc -c < FreeSize-original-signed.apk)" -lt 256000
-          mv FreeSize-original-signed.apk FreeSize-2.1.0.apk
-          sha256sum FreeSize-2.1.0.apk > SHA256SUMS.txt
+          mv FreeSize-original-signed.apk FreeSize-2.2.0.apk
+          sha256sum FreeSize-2.2.0.apk > SHA256SUMS.txt
       - name: Publish release and verified assets
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release create v2.1.0 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "FreeSize 2.1.0" --notes-file docs/v2.1/RELEASE-NOTES.md --latest official-output/FreeSize-2.1.0.apk official-output/SHA256SUMS.txt official-output/LICENSE official-output/THIRD_PARTY_NOTICES.md official-output/signature.txt official-output/badging.txt official-output/build-inputs.txt
+          gh release create v2.2.0 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "FreeSize 2.2.0" --notes-file docs/v2.2/RELEASE-NOTES.md --latest official-output/FreeSize-2.2.0.apk official-output/SHA256SUMS.txt official-output/LICENSE official-output/THIRD_PARTY_NOTICES.md official-output/signature.txt official-output/badging.txt official-output/build-inputs.txt

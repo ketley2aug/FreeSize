@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="256" height="256" role="img" aria-label="FreeSize spatial depth icon">
+  <rect width="108" height="108" rx="24" fill="#172337"/>
+  <!-- Exact artwork from the current FreeSize fallback Android launcher vector. -->
+  <path d="M41 25H85Q90 25 90 30V65Q90 70 85 70H41Q36 70 36 65V30Q36 25 41 25Z" fill="#324D70" stroke="#8DAFD9" stroke-width="2"/>
+  <path d="M25 41H69Q74 41 74 46V81Q74 86 69 86H25Q20 86 20 81V46Q20 41 25 41Z" fill="#456E9B" stroke="#A6D4F5" stroke-width="2"/>
+  <path d="M15 54V36H33M62 91H80V73" fill="none" stroke="#E4F3FF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

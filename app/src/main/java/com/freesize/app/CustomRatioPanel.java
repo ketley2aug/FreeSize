@@ -141,10 +141,10 @@ final class CustomRatioPanel extends Overlay {
                 refresh();
             } });
             // Fixed-width action chips; Ui.weight(c, 0f, ...) has zero width.
-            LinearLayout.LayoutParams editLp = new LinearLayout.LayoutParams(Ui.dp(c, 64), -2);
+            LinearLayout.LayoutParams editLp = new LinearLayout.LayoutParams(Ui.dp(c, 80), -2);
             LinearLayout.LayoutParams deleteLp = new LinearLayout.LayoutParams(Ui.dp(c, 80), -2);
-            editLp.setMargins(Ui.dp(c, 2), 0, Ui.dp(c, 2), 0);
-            deleteLp.setMargins(Ui.dp(c, 2), 0, Ui.dp(c, 2), 0);
+            editLp.leftMargin=Ui.dp(c,Ui.GAP);
+            deleteLp.leftMargin=Ui.dp(c,Ui.GAP);
             row.addView(edit, editLp);
             row.addView(del, deleteLp);
             list.addView(row, Ui.fillGap(c));

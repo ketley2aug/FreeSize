@@ -13,24 +13,14 @@ final class ChromeStyle {
     static View button(Context c,int resource,int size,boolean danger) {
         LinearLayout button=new LinearLayout(c);
         button.setGravity(Gravity.CENTER);
-        float radius=size/2f;
-        StateListDrawable backgrounds=new StateListDrawable();
-        backgrounds.addState(new int[]{-android.R.attr.state_enabled},Ui.shape(c,radius,0,0,0));
-        backgrounds.addState(new int[]{android.R.attr.state_pressed},
-                Ui.shape(c,radius,danger?0x45FF756E:0x42FFFFFF,0,0));
-        backgrounds.addState(new int[]{android.R.attr.state_focused},
-                Ui.shape(c,radius,danger?0x2CFF756E:0x24FFFFFF,0xDDFFFFFF,1.5f));
-        backgrounds.addState(new int[]{android.R.attr.state_hovered},
-                Ui.shape(c,radius,danger?0x2CFF756E:0x24FFFFFF,danger?0x55FF8F86:0x38FFFFFF,1));
-        backgrounds.addState(new int[]{},Ui.shape(c,radius,0,0,0));
-        button.setBackground(backgrounds);
+        button.setBackground(Ui.control(c,Ui.R_CONTROL,danger,0));
         button.setFocusable(true);
         button.setClickable(true);
-        ImageView icon=Ui.icon(c,resource,Ui.TEXT,22);
+        ImageView icon=Ui.icon(c,resource,danger?Ui.DANGER:Ui.TEXT,Ui.ICON);
         icon.setDuplicateParentStateEnabled(true);
         if(danger)icon.setImageTintList(new ColorStateList(new int[][]{
                 {android.R.attr.state_pressed},{android.R.attr.state_hovered},{android.R.attr.state_focused},{}},
-                new int[]{Ui.DANGER,Ui.DANGER,Ui.DANGER,Ui.TEXT}));
+                new int[]{Ui.DANGER,Ui.DANGER,Ui.DANGER,Ui.DANGER}));
         button.addView(icon);
         return button;
     }

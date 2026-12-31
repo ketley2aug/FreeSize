@@ -8,8 +8,8 @@ android {
         applicationId 'com.freesize.app'
         minSdk 33          // trusted virtual displays need Android 13+
         targetSdk 35
-        versionCode 8
-        versionName '2.1.0'
+        versionCode 9
+        versionName '2.2.0'
     }
     buildFeatures { aidl true }
     compileOptions {

@@ -6,6 +6,7 @@ import android.graphics.RectF;
 import android.content.Context;
 import android.view.Gravity;
 import android.view.View;
+import android.view.MotionEvent;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.app.Activity;
@@ -14,7 +15,11 @@ import android.app.Dialog;
 /** Draws static window rectangles. No screenshots, bitmap allocation, or live app rendering. */
 final class WorkspacePreview extends View {
     private final Workspace.Box[] boxes;
-    private final int width, height, active;
+    private final int width, height;
+    private int active;
+    private OverviewActions overview;
+    private float mapScale,mapLeft,mapTop,downX,downY,grabX,grabY;
+    private boolean dragging,grabbed;
     private final RectF viewport;
     private final Paint ink = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF r = new RectF();
@@ -34,6 +39,7 @@ final class WorkspacePreview extends View {
         float availW = Math.max(1, getWidth() - 2 * pad), availH = Math.max(1, getHeight() - 2 * pad);
         float s = Math.min(availW / width, availH / height);
         float left = (getWidth() - width * s) / 2, top = (getHeight() - height * s) / 2;
+        mapScale=s;mapLeft=left;mapTop=top;
         float radius = Ui.dp(getContext(), 2);
         ink.setStyle(Paint.Style.FILL);
         ink.setColor(0xCC08090A);
@@ -81,9 +87,8 @@ final class WorkspacePreview extends View {
         list.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(list);
         root.addView(scroll);
-        String[] descriptions = {"Adapts to the display", "Windows side by side",
-                "Windows above and below", "Combines rows and columns", "Place windows yourself"};
-        for (int mode = 0; mode < Workspace.MODES.length; mode++) {
+        String[] descriptions = {"", "Windows side by side", "Windows above and below", "", "", "One centred above two", "Two above one centred"};
+        for (int mode : Workspace.choices(boxes.length)) {
             final int option = mode;
             Workspace.Box[] trial = copy(boxes);
             Workspace canvas = new Workspace();
@@ -99,7 +104,7 @@ final class WorkspacePreview extends View {
             row.setBackground(Ui.control(a, Ui.R_CARD, false, Ui.FILL));
             row.setSelected(mode == selected);
             row.setFocusable(true);
-            String desc = mode == 3 && boxes.length < 3 ? "Combines rows and columns for 3 apps" : descriptions[mode];
+            String desc = descriptions[mode];
             row.setContentDescription(Workspace.MODES[mode] + ". " + desc);
             row.addView(new WorkspacePreview(a, trial, canvas.width, canvas.height, -1, null),
                     new LinearLayout.LayoutParams(Ui.dp(a, 86), Ui.dp(a, 48)));
@@ -114,25 +119,59 @@ final class WorkspacePreview extends View {
         show(a, dialog, root, 390);
     }
 
-    static void overview(Activity a, Workspace.Box[] boxes, int w, int h, int active,
-                         RectF viewport, String[] names, WorkspaceDialog.Choice choice) {
-        Dialog dialog = new Dialog(a, R.style.FreeSizeDialog);
-        LinearLayout root = root(a, "Workspace overview");
-        ScrollView scroll = new ScrollView(a);
-        LinearLayout body = new LinearLayout(a);
-        body.setOrientation(LinearLayout.VERTICAL);
-        scroll.addView(body);
-        root.addView(scroll);
-        body.addView(Ui.note(a, "The outline shows the visible area. Select an app to centre it."));
-        WorkspacePreview preview = new WorkspacePreview(a, boxes, w, h, active, viewport);
-        body.addView(preview, new LinearLayout.LayoutParams(-1, Ui.dp(a, 115)));
-        for (int i = 0; i < names.length; i++) {
-            final int n = i;
-            View b = Ui.button(a, (i + 1) + ". " + names[i], 0, false);
-            b.setOnClickListener(v -> { dialog.dismiss(); choice.pick(n); });
-            body.addView(b, Ui.fillGap(a));
+    interface OverviewActions {
+        RectF pan(int left,int top);
+        RectF center(int index);
+        void finish();
+    }
+    @Override public boolean onTouchEvent(MotionEvent e){
+        if(overview==null || mapScale<=0)return false;
+        float x=(e.getX()-mapLeft)/mapScale,y=(e.getY()-mapTop)/mapScale;
+        switch(e.getActionMasked()){
+            case MotionEvent.ACTION_DOWN:
+                getParent().requestDisallowInterceptTouchEvent(true);
+                downX=e.getX();downY=e.getY();dragging=false;
+                grabbed=viewport.contains(x,y);
+                grabX=grabbed?x-viewport.left:viewport.width()/2;
+                grabY=grabbed?y-viewport.top:viewport.height()/2;return true;
+            case MotionEvent.ACTION_MOVE:
+                if(Math.hypot(e.getX()-downX,e.getY()-downY)>android.view.ViewConfiguration.get(getContext()).getScaledTouchSlop())dragging=true;
+                if(dragging){viewport.set(overview.pan(Math.round(x-grabX),Math.round(y-grabY)));invalidate();}
+                return true;
+            case MotionEvent.ACTION_UP:
+                if(dragging){overview.finish();}
+                if(!dragging){for(int i=0;i<boxes.length;i++){
+                    Workspace.Box b=boxes[i];
+                    if(x>=b.x && x<=b.x+b.w && y>=b.y && y<=b.y+b.h){
+                        active=i;viewport.set(overview.center(i));invalidate();performClick();return true;
+                    }
+                }}
+                return true;
+            case MotionEvent.ACTION_CANCEL:overview.finish();return true;
+            default:return true;
         }
-        show(a, dialog, root, 440);
+    }
+    static void overview(Activity a, Workspace.Box[] boxes, int w, int h, int active,
+                         RectF viewport, String[] names, OverviewActions actions) {
+        Dialog dialog=new Dialog(a,R.style.FreeSizeDialog);
+        LinearLayout root=root(a,"Workspace Overview");
+        root.addView(Ui.note(a,"Drag the map to pan. Select a window to centre it."),Ui.fillGap(a));
+        WorkspacePreview preview=new WorkspacePreview(a,boxes,w,h,active,viewport);
+        preview.overview=actions;preview.setClickable(true);
+        preview.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        preview.setContentDescription("Workspace map. Drag to pan or select an app below.");
+        root.addView(preview,new LinearLayout.LayoutParams(-1,Ui.dp(a,180)));
+        LinearLayout apps=new LinearLayout(a);
+        for(int i=0;i<names.length;i++){
+            final int n=i;
+            View b=Ui.button(a,(i+1)+". "+names[i],0,false);
+            b.setOnClickListener(v->{preview.active=n;viewport.set(actions.center(n));preview.invalidate();});
+            apps.addView(b,Ui.weight(a,1,2));
+        }
+        root.addView(apps,Ui.fillGap(a));
+        View done=Ui.button(a,"Done",0,false);done.setOnClickListener(v->dialog.dismiss());root.addView(done,Ui.fillGap(a));
+        dialog.setOnDismissListener(d->actions.finish());
+        show(a,dialog,root,560);
     }
 
     private static LinearLayout root(Activity a, String title) {

@@ -22,5 +22,10 @@ javac -cp "$O" -d "$O" "$J/TipState.java" "$R/tools/tests/TipStateTest.java"
 java -ea -cp "$O" com.freesize.app.TipStateTest
 javac -cp "$O:$AJ" -d "$O" "$J/MenuAnchor.java" "$J/SessionClose.java" "$R/tools/tests/PolishTest.java"
 java -ea -cp "$O:$AJ" com.freesize.app.PolishTest
-javac -cp "$O" -d "$O" "$J/ChromeMetrics.java" "$R/tools/tests/ChromeMetricsTest.java"
+javac -cp "$O" -d "$O" "$J/DesignTokens.java" "$J/ChromeMetrics.java" "$R/tools/tests/ChromeMetricsTest.java"
 java -ea -cp "$O" com.freesize.app.ChromeMetricsTest
+javac -cp "$O" -d "$O" "$J/ScaleStops.java" "$R/tools/tests/V22Test.java"
+java -ea -cp "$O" com.freesize.app.V22Test
+
+javac -cp "$O" -d "$O" "$R/tools/tests/DesignSystemTest.java"
+java -ea -cp "$O" com.freesize.app.DesignSystemTest

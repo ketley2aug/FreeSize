@@ -40,7 +40,7 @@ final class WorkspaceDock {
         dock.setFillViewport(false);
         dock.setHorizontalScrollBarEnabled(false);
         dock.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        dock.setBackground(Ui.glass(stage.getContext(), ChromeMetrics.DOCK_ITEM/2f + ChromeMetrics.DOCK_PAD));
+        dock.setBackground(Ui.glass(stage.getContext(),Ui.R_PANEL));
         int pad=dp(ChromeMetrics.DOCK_PAD);
         dock.setPadding(pad,pad,pad,pad);
         dock.setVisibility(View.GONE);
@@ -56,11 +56,9 @@ final class WorkspaceDock {
         button(row, R.drawable.ic_visual_panels, "Layout", actions::layout);
         fit = button(row, R.drawable.ic_visual_frame, "Fit All Apps", actions::fit);
         button(row, R.drawable.ic_visual_map, "Workspace Overview", actions::overview);
-        button(row, R.drawable.ic_visual_bookmark, "Saved Workspaces", actions::savedWorkspaces);
-        button(row, R.drawable.ic_visual_sliders, "Workspace Settings", actions::settings);
+        button(row, R.drawable.ic_v22_save, "Save current workspace", actions::savedWorkspaces);
         ChromeStyle.separator(row,dp(ChromeMetrics.DOCK_GAP));
         button(row, R.drawable.ic_visual_house, "Android Home Screen", actions::home);
-        button(row, R.drawable.ic_visual_cog, "Global Settings", actions::globalSettings);
         ChromeStyle.separator(row,dp(ChromeMetrics.DOCK_GAP));
         button(row, R.drawable.ic_visual_close_all, "Close All Apps", actions::closeAll);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
